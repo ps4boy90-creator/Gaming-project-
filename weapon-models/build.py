@@ -174,7 +174,7 @@ lay68 = clone(rd68, "display_macro_6.8x51mm_lying")
 lay545 = clone(rd545, "display_macro_5.45x39mm_lying")
 lay68.location = MAC + Vector((-0.110, 0.040, 0.006005))
 lay68.rotation_euler = (0, 0, radians(28))
-lay545.location = MAC + Vector((0.118, 0.035, 0.005))
+lay545.location = MAC + Vector((0.098, 0.050, 0.005))
 lay545.rotation_euler = (0, 0, radians(162))
 
 
