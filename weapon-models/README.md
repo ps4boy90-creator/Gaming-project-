@@ -5,8 +5,8 @@ service cartridge modelled to drawing dimensions.
 
 | Asset | File | Size (L × W × H) | Triangles |
 |---|---|---|---|
-| SIG M7 (MCX-SPEAR, 13 in barrel, SLX suppressor, XM157-style optic) | `export/sig_m7.glb` | 920 × 77 × 291 mm | ~55k |
-| AK-12 (6P70, 2018 pattern, 30-round magazine) | `export/ak12.glb` | 943 × 72 × 280 mm | ~49k |
+| SIG M7 (MCX-SPEAR, 13 in barrel, SLX suppressor, XM157-style optic) | `export/sig_m7.glb` | 920 × 77 × 291 mm | ~54k |
+| AK-12 (6P70, 2018 pattern, 30-round magazine) | `export/ak12.glb` | 943 × 72 × 280 mm | ~48k |
 | 6.8×51mm (.277 SIG Fury) hybrid-case round | `export/round_6.8x51mm.glb` | 71.8 × ⌀12.0 mm | ~5k |
 | 5.45×39mm 7N6-style round | `export/round_5.45x39mm.glb` | 57.0 × ⌀10.0 mm | ~5k |
 
