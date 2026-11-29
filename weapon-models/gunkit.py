@@ -84,18 +84,27 @@ def fillet(pts, r_default=0.0, n=5):
     return out
 
 
-def stadium(cx, cz, length, width, n=8):
-    """Slot outline (rounded ends), long axis along the first coordinate."""
+def stadium(cx, cz, length, width, n=8, rot=0.0):
+    """Slot outline (rounded ends). Long axis along the first coordinate,
+    optionally turned `rot` degrees in its own plane."""
     r = width / 2
     h = length / 2 - r
     pts = []
     for k in range(n + 1):
         a = -math.pi / 2 + math.pi * k / n
-        pts.append((cx + h + r * cos(a), cz + r * sin(a)))
+        pts.append((h + r * cos(a), r * sin(a)))
     for k in range(n + 1):
         a = math.pi / 2 + math.pi * k / n
-        pts.append((cx - h + r * cos(a), cz + r * sin(a)))
-    return pts
+        pts.append((-h + r * cos(a), r * sin(a)))
+    c, sn = cos(radians(rot)), sin(radians(rot))
+    return [(cx + x * c - z * sn, cz + x * sn + z * c) for x, z in pts]
+
+
+def rot2(pts, origin, deg):
+    """Rotate 2D points about origin (counter-clockwise, degrees)."""
+    c, sn = cos(radians(deg)), sin(radians(deg))
+    ox, oz = origin
+    return [(ox + (x - ox) * c - (z - oz) * sn, oz + (x - ox) * sn + (z - oz) * c) for x, z in pts]
 
 
 def strip(pts, t):
@@ -252,14 +261,14 @@ def _axis_xf(origin, axis):
     return t @ Matrix.Rotation(radians(-90), 4, "Y")
 
 
-def lathe(name, profile, mat=None, origin=(0, 0, 0), axis="X", segs=48, closed=False, **kw):
+def lathe(name, profile, mat=None, origin=(0, 0, 0), axis="X", segs=64, closed=False, **kw):
     """Turned part. Profile x runs along `axis` starting from `origin` (mm)."""
     bm = lathe_bm(bmesh.new(), profile, segs, closed)
     kw.setdefault("bevel", 0.4)
     return _mk(bm, name, mat, xf=_axis_xf(origin, axis), **kw)
 
 
-def cyl(name, p0, p1, r, mat=None, segs=24, **kw):
+def cyl(name, p0, p1, r, mat=None, segs=32, **kw):
     d = Vector(p1) - Vector(p0)
     q = Vector((1, 0, 0)).rotation_difference(d.normalized())
     xf = Matrix.Translation(Vector(p0)) @ q.to_matrix().to_4x4()
@@ -342,8 +351,43 @@ def cbox(x0, x1, y0, y1, z0, z1):
     return box("c", x0, x1, y0, y1, z0, z1, raw=True)
 
 
-def cslot_y(cx, cz, length, width, y0=-60, y1=60, xf=None):
-    return _mk(_prism_bm(stadium(cx, cz, length, width), y0, y1, "XZ"), "c", raw=True, xf=xf)
+def cslot_y(cx, cz, length, width, y0=-60, y1=60, xf=None, rot=0.0):
+    return _mk(_prism_bm(stadium(cx, cz, length, width, rot=rot), y0, y1, "XZ"), "c", raw=True, xf=xf)
+
+
+def cprism(pts, y0=-60, y1=60):
+    return _mk(_prism_bm(pts, y0, y1, "XZ"), "c", raw=True)
+
+
+def both_sides(half, depth=8.0):
+    """(y0, y1) pairs for shallow cuts into both flanks of a part `half` wide."""
+    return ((half, half + depth), (-half - depth, -half))
+
+
+def text(name, body, x, z, y, size, mat, font=None, right=True, depth=0.06):
+    """Flat lettering on a flank of the gun (right side = -Y)."""
+    cu = bpy.data.curves.new(S.prefix + name, "FONT")
+    cu.body = body
+    cu.size = size * MM
+    cu.extrude = depth * MM
+    if font:
+        cu.font = font
+    ob = bpy.data.objects.new(S.prefix + name, cu)
+    S.col.objects.link(ob)
+    ob.location = (x * MM, y * MM, z * MM)
+    ob.rotation_euler = (radians(90), 0, 0) if right else (radians(90), 0, radians(180))
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    me.transform(ob.matrix_world)
+    bpy.data.objects.remove(ob)
+    bpy.data.curves.remove(cu)
+    out = bpy.data.objects.new(S.prefix + name, me)
+    S.col.objects.link(out)
+    me.materials.append(mat)
+    out.parent = S.parent
+    out["bevel"] = 0.0
+    return out
 
 
 def cslot_z(cx, cy, length, width, z0, z1):
