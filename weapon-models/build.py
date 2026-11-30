@@ -68,7 +68,6 @@ M = {
     "brass": k.material("brass", s(203, 162, 88), 1.0, 0.27),
     "case_steel": k.material("case_head_stainless", s(196, 197, 200), 1.0, 0.3),
     "copper": k.material("copper_jacket", s(190, 118, 74), 1.0, 0.3),
-    "tip_steel": k.material("penetrator_steel", s(70, 72, 76), 1.0, 0.35),
     "primer": k.material("primer_nickel", s(190, 186, 176), 1.0, 0.3),
     "lacquer": k.material("lacquered_steel", s(74, 84, 62), 0.6, 0.38, coat=0.6, coat_rough=0.2),
     "copper_wash": k.material("copper_washed_jacket", s(176, 104, 66), 1.0, 0.32),

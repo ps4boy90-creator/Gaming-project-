@@ -21,8 +21,9 @@ def _ogive(x0, L, R, meplat, mi, n=14):
 
 
 def round_68x51(M):
-    """6.8x51mm (.277 SIG Fury) hybrid-case round: steel head, brass body."""
-    H, B, C, T, P = 0, 1, 2, 3, 4
+    """6.8x51mm (.277 SIG Fury) hybrid-case round: steel head, brass body,
+    full-metal-jacket bullet."""
+    H, B, C, P = 0, 1, 2, 3
     prof = [
         (0.15, 0.0, P), (0.15, 2.45, P), (0.45, 2.62, H), (0.0, 2.85, H),
         (0.0, 5.55, H), (0.45, 6.005, H), (1.37, 6.005, H), (1.65, 5.2, H),
@@ -32,15 +33,10 @@ def round_68x51(M):
         (44.1, 4.03, B), (44.7, 3.9, B), (45.3, 3.885, B),
         (51.0, 3.885, B), (51.18, 3.8, B), (51.18, 3.52, C), (54.4, 3.52, C),
     ]
-    og = _ogive(54.4, 17.36, 3.52, 0.42, C, n=18)
-    split = 71.76 - 6.2  # exposed steel penetrator tip
-    body = [p for p in og if p[0] < split]
-    tip = [(p[0], p[1], T) for p in og if p[0] >= split]
-    rs = body[-1][1]
-    prof += body + [(split, rs - 0.12, T)] + tip
+    prof += _ogive(54.4, 17.36, 3.52, 0.42, C, n=18)   # jacket runs unbroken to the tip
     bm = k.lathe_bm(bmesh.new(), prof, segs=64)
     return k._mk(bm, "round_6.8x51mm",
-                 [M["case_steel"], M["brass"], M["copper"], M["tip_steel"], M["primer"]],
+                 [M["case_steel"], M["brass"], M["copper"], M["primer"]],
                  bevel=0, angle=28)
 
 

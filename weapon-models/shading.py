@@ -213,4 +213,3 @@ def apply(M):
     drawn(M["copper"], tarnish=0.3, tarnish_col=(0.12, 0.05, 0.03, 1))
     drawn(M["copper_wash"], tarnish=0.3, tarnish_col=(0.12, 0.05, 0.03, 1))
     drawn(M["lacquer"], tarnish=0.25, tarnish_col=(0.03, 0.035, 0.02, 1), scratch=0.05)
-    drawn(M["tip_steel"], tarnish=0.1, tarnish_col=(0.05, 0.05, 0.05, 1))
