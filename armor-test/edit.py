@@ -131,7 +131,7 @@ def shot_shooter(f):
         dx, dy = -amp, amp * 0.35 * (-1) ** k
     img = zoom(load("shooter_flash" if k in (0, 1) else "shooter"), 1.03 + 0.05 * ease(t), 0.52, 0.48, dx, dy)
     if k == 0:
-        img = Image.blend(img, Image.new("RGB", (W, H), (255, 214, 170)), 0.16)
+        img = Image.blend(img, Image.new("RGB", (W, H), (255, 214, 170)), 0.05)
     return img
 
 
@@ -171,11 +171,11 @@ def shot_impact(f):
     # layer call-outs while the bullet closes in
     a = appear(f, 2, 8) * (1 - appear(f, T_HIT - 4, 5))
     px = lambda mm: 960 + (mm + 46) * (1920 / 144.0)          # mm from the plate's back face -> pixels
-    for (x0, x1, name, y) in ((-13, -10, "anti-spall coating", 150), (-10, -3, "steel core", 96),
-                              (0, 14, "carrier", 150), (60, 60, "body", 96)):
+    for (x0, x1, name, y, anchor) in ((-13, -10, "anti-spall coating", 150, "rs"), (-10, -3, "steel core", 96, "ms"),
+                                      (0, 14, "carrier", 150, "ms"), (22.4, 22.4, "body", 96, "rs")):
         xm = px((x0 + x1) / 2)
         L.line([(xm, y + 12), (xm, 250)], DIM, a)
-        L.text((xm, y), name, "Medium", 24, INK, a, "ms")
+        L.text((xm + (6 if anchor == "rs" else 0), y), name, "Medium", 24, INK, a, anchor)
     k = f - T_HIT
     if k >= 0:
         img = shade(img, (40, 700, 1000, 1040), 0.6 * appear(f, T_HIT + 10, 8))

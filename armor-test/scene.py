@@ -53,7 +53,7 @@ M = {
     "copper": k.material("copper_jacket", s(190, 118, 74), 1.0, 0.3),
     "primer": k.material("primer_nickel", s(190, 186, 176), 1.0, 0.3),
     "lead": k.material("lead_core", s(92, 92, 98), 1.0, 0.45),
-    "smear": k.material("lead_smear", s(168, 168, 172), 0.3, 0.6),
+    "smear": k.material("lead_smear", s(120, 120, 126), 0.5, 0.5),
     "plate_steel": k.material("armor_steel", s(150, 152, 156), 1.0, 0.32),
     "plate": k.material("armor_plate", s(34, 36, 38), 0.0, 0.55),
     "fabric": k.material("carrier_fabric", s(50, 48, 38), 0.0, 0.9),
@@ -183,7 +183,7 @@ k.cut(SEC["coat_front_hit"], [k.lathe("c", [(t0 - 2, 13.5), (t1 + 0.1, 8.5)], ra
 SEC["steel_hit"] = k.box("steel_hit", t1, t2, 0, 125, BORE - 150, BORE + 150, M["plate_steel"], bevel=0.4)
 k.cut(SEC["steel_hit"], [k.lathe("c", [(t1 - 1, 7.5), (t1 + 0.6, 5.5), (t1 + 1.3, 0.3)], raw=True,
                                  origin=(0, 0, BORE), segs=32)])
-SEC["splat"] = k.lathe("splat", [(t1 - 1.6, 9.5), (t1 - 0.2, 8.2), (t1 + 1.2, 0.3)], M["lead"],
+SEC["splat"] = k.lathe("splat", [(t1 - 0.7, 8.4), (t1 + 0.1, 7.6), (t1 + 1.25, 0.3)], M["smear"],
                        origin=(0, 0, BORE), bevel=0, segs=32)
 
 # fragments for the impact: (object, direction, speed mm/frame, hot?)
@@ -199,11 +199,11 @@ for nm, col, em in (("frag_lead", (0.42, 0.42, 0.45, 1), (1, 0.75, 0.45, 1)), ("
         fbs.inputs["Emission Color"].default_value = em
     frag_mats.append(fm)
 k.begin("frag_", None, c_cast)
-for i in range(110):
+for i in range(240):
     kind = random.choices((0, 1, 2), (5, 3, 3))[0]
-    r = random.uniform(0.35, 1.5) * (1.4 if kind == 2 else 1.0)
+    r = random.uniform(0.18, 0.75) * (1.5 if kind == 2 else 1.0)
     ob = k.lathe(f"{i}", [(-r, 0.0), (-r * 0.5, r * 0.8), (r * 0.6, r * 0.9), (r * 1.3, 0.0)], frag_mats[kind],
-                 bevel=0, segs=8)
+                 bevel=0, segs=12)
     ang = random.uniform(0, 6.283)
     back = random.uniform(0.04, 0.6)
     d = Vector((-back, cos_ := __import__("math").cos(ang), __import__("math").sin(ang))).normalized()
@@ -213,9 +213,9 @@ for i in range(110):
 # impact scar on the whole plate, for the result shot
 k.begin("scar_", None, c_cast)
 star = []
-for i in range(28):
-    a = i / 28 * 6.2832
-    rr = random.uniform(20, 46) if i % 2 else random.uniform(9, 16)
+for i in range(44):
+    a = i / 44 * 6.2832
+    rr = random.uniform(13, 30) if i % 2 else random.uniform(8, 12)
     star.append((rr * __import__("math").cos(a), rr * __import__("math").sin(a)))
 scar_splash = k._mk(k._prism_bm(star, t0 - 0.5, t0 + 0.2, "YZ"), "lead_splash", M["smear"], bevel=0,
                     xf=__import__("mathutils").Matrix.Translation((0, 0, BORE)))
@@ -299,7 +299,7 @@ def impact_frame(f):
     else:
         u = min(1.0, t / 8.0)
         place_bullet((t0 + 2.6 * u) * k.MM, u)
-        impact_flash.data.energy = 26 * exp(-t / 2.2)
+        impact_flash.data.energy = 7 * exp(-t / 2.2)
         if t >= 8:
             vis.remove(bullet)
             vis.append(SEC["splat"])
@@ -312,7 +312,7 @@ def impact_frame(f):
             vis.append(ob)
         for fm in frag_mats[:2]:
             next(n for n in fm.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[
-                "Emission Strength"].default_value = 40 * exp(-t / 5.0)
+                "Emission Strength"].default_value = 9 * exp(-t / 5.0)
     show(*vis, armor=False)
 
 
