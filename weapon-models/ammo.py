@@ -40,6 +40,18 @@ def round_68x51(M):
                  bevel=0, angle=28)
 
 
+def bullet_68(M):
+    """The 6.8 mm FMJ bullet on its own (boat tail, exposed lead base).
+    Tip at x = 0, base towards -X, so it can be squashed about the tip."""
+    C, L = 0, 1
+    body = [(0.0, 0.0, L), (0.0, 2.75, C), (0.5, 2.95, C), (4.6, 3.52, C), (9.0, 3.52, C), (9.25, 3.42, C),
+            (9.9, 3.42, C), (10.15, 3.52, C), (14.1, 3.52, C)]
+    prof = body + _ogive(14.1, 17.36, 3.52, 0.42, C, n=18)
+    prof = [(x - 31.46, r, m) for x, r, m in prof]
+    bm = k.lathe_bm(bmesh.new(), prof, segs=64)
+    return k._mk(bm, "bullet_6.8mm_fmj", [M["copper"], M["lead"]], bevel=0, angle=28)
+
+
 def round_545x39(M):
     """5.45x39mm 7N6-style round: lacquered steel case, red sealant."""
     K, C, P, R = 0, 1, 2, 3
