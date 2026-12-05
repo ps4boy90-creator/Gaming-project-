@@ -1,0 +1,248 @@
+# Harlan Road — design document
+
+Working title: **Harlan Road**. Single-sitting first-person psychological horror,
+25–35 minutes. Godot 4.7 (stable), GDScript, Forward+.
+
+## 1. Pillars
+1. **Dread over shock.** Silence, routine, and small wrong details. Two hard jump scares
+   in the whole game, both earned by long build-ups.
+2. **An omen, not a monster.** The Mothman watches. It is drawn to electric light and to
+   noise. It is never fully lit, never fully seen until one brief, distant final reveal.
+3. **A true account.** Everything is mundane, lived-in, real-world scale. The survivor
+   narrates years later; the narrator's tone depends on who made it out.
+4. **It never cheats.** The creature only knows what the noise and light systems tell it
+   plus line of sight. Every approach is telegraphed. The player always gets a window.
+
+## 2. Style
+Grounded found-footage realism through a camcorder/VHS lens. The owner's reference for
+overall feel is the Fears to Fathom series; this project takes only the broad genre
+conventions (VHS post-process, mundane settings, diegetic UI). All assets, names, UI,
+layouts and story beats are original.
+
+**Visual**
+- Eye height 1.6 m, subtle head bob and breathing sway, no HUD clutter.
+- CC0 photographic PBR textures (ambientCG / Poly Haven), believable clutter, wear.
+- VHS stack (toggle + intensity slider): 75 % render scale upscaled, edge chromatic
+  aberration, faint interlacing, tape noise + tracking glitches that spike with tension,
+  bloom (Environment glow), grain, vignette, desaturation, crushed blacks.
+- Warm tungsten interiors (≈2700 K) against cold blue-green night exteriors.
+- Practical light only: porch light, kitchen lamp, TV glow, flashlight, moonlight.
+  Volumetric fog over the fields. Flicker is storytelling.
+- Brightness/gamma slider; a low ambient floor keeps silhouettes readable.
+
+**Mothman presentation ladder** (each rung is used before the next):
+red eyeshine at the corn edge → silhouette across the moon → shape in the barn rafters →
+wingspan shadow crossing a window → sounds inside the house → final distant reveal.
+Folklore design: tall hunched humanoid, gray-brown, folded wings (~3 m / 10 ft span),
+large dull-red glowing eyes, no clear face.
+
+**Audio**
+- Ambient bed: crickets, wind, distant dog, house creaks, fridge hum, restless livestock.
+- Mothman: heavy wing thuds, distorted low screech, radio/TV static swelling with
+  proximity, livestock panic.
+- 3D audio with raycast occlusion (volume + low-pass) and per-room reverb (Area3D reverb
+  buses). Footsteps per surface. Breathing changes when sprinting, hiding, holding breath.
+- Retrospective narration as subtitles + one silent placeholder audio file per line ID
+  (`narration/audio/<ID>.wav`) ready to be replaced by recordings.
+
+**UI** — diegetic and minimal: phone (texts, signal, clock), handheld radio, flashlight,
+wristwatch. No health bar. Subtitles on by default. Small contextual prompts.
+
+## 3. Story
+
+Late October, present day. Calder County, West Virginia (fictional). Weak cell signal.
+
+| Character | | |
+|---|---|---|
+| **Eli** Harlan | 19 | Player. Home from his first semester to help with harvest. Narrator, years later. |
+| **Walt** Harlan | 48 | Father. Stubborn, practical, dismissive of anything he can't fix. |
+| **Ruth** Harlan | 45 | Mother. Notices everything, says half of it. |
+| **June** Harlan | 9 | Sister. Draws. Has been seeing "the tall man" for days. |
+| **Duke** | | Farm dog. Knows before anyone. |
+
+### Beat sheet (beat IDs are checkpoint IDs)
+
+**Act 1 — Ordinary Evening (~6 min)**
+| Beat | What happens | Teaches |
+|---|---|---|
+| `a1_dinner` | Title card. Kitchen table, dinner talk. Ruth hands out chores. | look |
+| `a1_chickens` | Take the feed scoop from the porch bin, feed the hens. They are restless. | move, interact |
+| `a1_wash` | Bring in four items from the clothesline. Duke stares at the tree line. A red glint at the corn's edge. | pickups |
+| `a1_barn_light` | Barn yard-light is out: flip the switch inside the barn. Cattle uneasy. Walt dismisses the glint. Lights flicker. | switches, sprint |
+| `a1_june` | Back inside. June says there was a man at her window. Go up, look out: something tall by the well — then nothing. Walt: "It's a crane. Or an owl." | stairs, doors |
+
+**Act 2 — First Contact (~8 min)**
+| Beat | What happens |
+|---|---|
+| `a2_power` | Power cuts. Landline is dead (try it). Cell flickers 0–1 bar; a text half-sends. Walt takes a lantern to check the cattle. Twenty minutes pass. |
+| `a2_flashlight` | Ruth: take the flashlight from the kitchen drawer, go find your father. |
+| `a2_to_barn` | Walk to the barn in the dark. Silhouette crosses the moon. |
+| `a2_barn` | Barn: stall gates open, cattle gone. Walt's lantern on its side, his handheld radio (required), his key ring (optional, in the far stall). In the hayloft: a roost facing June's window — claw gouges, shed down, small things taken from the farm arranged in a row. **Jump scare 1:** the shape in the rafters unfolds. Hide behind the bales while it prowls; hold your breath. It leaves through the loft door. |
+| `a2_return` | Get back to the house. Ruth lets Eli in. Ruth and June barricade in the parents' bedroom. |
+
+**Act 3 — Siege (~10 min)**
+| Beat | What happens |
+|---|---|
+| `a3_surge` | The power comes back by itself — every light and the TV blaze on. Wing thuds on the roof; a wingspan shadow crosses the living-room window. Ruth through the door: "It's the lights. Eli, it wants the lights." |
+| `a3_breaker` | Get to the cellar and throw the main breaker. Optional: Walt's shotgun over the mantel (loud, useless — false comfort). **Jump scare 2:** as Eli comes up from the cellar it hits the kitchen window. Then glass upstairs: it is inside. |
+| `a3_dark` | Cross the dark house to the bedroom using the radio's static as a proximity warning. Hiding spots: under-stair closet, under beds, wardrobe. |
+| `a3_walt` | Walt on the radio: alive, leg hurt, in the machine shed, truck won't turn over. Plan: out through the cellar bulkhead, meet at the shed, walk to the county road. |
+| `a3_exit` | Lead Ruth and June down and out through the bulkhead while it is in the attic. |
+
+**Act 4 — The Road (~6 min)**
+| Beat | What happens |
+|---|---|
+| `a4_shed` | Machine shed. Walt. The pickup is dead (try it). |
+| `a4_drive` | 400 m of gravel through fog. Eyeshine pacing the family in the field. When static spikes: light off, stop, wait. Running ahead leaves the family behind. |
+| `a4_gate` | The stock gate at the county road is chained. With Walt's keys: it opens. Without: over the top — Walt can't climb. |
+| `a4_reveal` | From the road, looking back in first gray light: it stands on the silo, wings open — the only clear look, a few seconds, 250 m away — then it is gone. |
+| `ending` | Ending narration + card. |
+
+### Endings
+Tracked flags (all visible in the debug overlay, `F3`):
+- `has_walt_keys` — picked up Walt's key ring in the barn.
+- `fired_shotgun` — fired at any point (also counts as loud).
+- `loud_events` — count of loud noises (≥ 14 m radius) during Acts 3–4.
+- `lights_score` — the breaker was thrown within 150 s of the surge **and** no house light
+  or flashlight drew a Hunt afterwards.
+- `abandoned_family` — in Act 4, more than 35 m from the family for 25 s cumulative, or
+  reaching the gate alone.
+
+| Ending | Rule | Who lives | Narrator |
+|---|---|---|---|
+| **Worst** — *Eli alone* | `abandoned_family`, or (`fired_shotgun` and not `lights_score`) | Eli | flat, clipped, unforgiving of himself |
+| **Best** — *dawn* | `has_walt_keys` and `lights_score` and not `fired_shotgun` and `loud_events` ≤ 3 and not `abandoned_family` | all four + Duke | steady, almost warm |
+| **Partial** — *two of us* | everything else | Eli and June | grieving, careful |
+
+Nothing is shown. Loss is conveyed by who is standing at the road and by narration.
+
+## 4. Map
+
+150 × 150 m playable farm plus a 400 m driveway corridor. +X east, +Z south.
+House front door faces south. Borders: tree lines (N, W), creek (E), fences, fog.
+
+| Place | Centre (x, z) | Notes |
+|---|---|---|
+| Farmhouse | (0, 0) | 12 × 9 m, cellar + 2 floors + attic, south porch |
+| Yard + clothesline | (13, 2) | east of the house |
+| Chicken coop | (22, -8) | fenced run |
+| Old well | (-16, -14) | between house and corn; visible from June's window |
+| Red barn | (34, -32) | 12 × 18 m, hayloft, stalls, tool bench |
+| Silo | (45, -44) | 5 m dia., 16 m tall |
+| Machine shed | (-30, 6) | open front (east), pickup + tractor |
+| Cornfield | x −70…20, z −75…−42 | east half harvested to stubble |
+| Pond | (52, 22) | |
+| Creek | x ≈ 66 | runs N–S, east border |
+| Driveway | from (4, 12) south to z = 410 | gravel; mailbox and stock gate at the county road |
+| County road | z = 414 | runs E–W |
+
+Farmhouse plan (interior coordinates, floor-to-floor 3.0 m):
+- **Cellar:** one room; furnace, shelves, workbench, breaker panel (SE corner), bulkhead
+  exit (east wall). Stairs up to the mudroom.
+- **Ground:** living room (W front), kitchen/dining (E back, back door N), entry hall with
+  stairs (E front), mudroom/pantry (W back, cellar door).
+- **Upper:** parents' bedroom (W front), bathroom (W back), kids' room (E back, June's
+  window faces N/E toward barn and well), box room with attic stairs (E front).
+- **Attic:** one room under the gable, one window.
+
+## 5. Systems
+
+**Player** — CharacterBody3D. Walk 3.0 m/s, sprint 5.6 m/s (stamina 6 s, regen 2.5 s
+delay), crouch 1.5 m/s (eye 0.95 m). Head bob + breathing sway (scaled by accessibility).
+Interaction ray 2.2 m. Keyboard/mouse and gamepad.
+
+**Flashlight** — spot light, battery 300 s per charge, spare batteries as pickups, flickers
+when the Mothman is within 25 m. Counts as an electric light for the AI.
+
+**Interaction** — `Interactable` base class. Doors, drawers, and switches are
+`AnimatableBody3D`s driven by damped motion (push away from the player, can be blocked) —
+a deliberate choice over rigid-body hinges, which are unreliable against a character
+controller. Loose props are real `RigidBody3D`s and make noise when they fall.
+
+**Inventory** — keys, batteries, fuses (the breaker panel's main is stiff: no fuse puzzle,
+fuse is an optional spare for the barn light in Act 1), shotgun + shells, radio, flashlight.
+
+**Phone** — raise with Tab. Clock, signal bars (0–1), message thread with Ruth/Walt/June,
+current reminder (the objective, written as Eli's own note).
+**Watch** — hold T: wrist glance with the time. **Radio** — R toggles; static = proximity;
+scripted story broadcasts play through it.
+
+**Noise** — `Noise.emit(pos, radius, kind)`. Reference radii: crouch step 1.5 m, walk 4 m,
+sprint 9 m, door 6 m, drawer 4 m, dropped prop 8 m, glass 18 m, shotgun 80 m.
+Holding breath (Space) while hidden removes breathing noise (2 m) for up to 9 s.
+
+**Power** — registry of every electric light with switch state; main breaker and grid
+state. `Power.lit_sources()` is what the creature can see.
+
+**Hiding** — closets, under beds, behind bales. Enter with interact; camera constrained;
+peek with A/D; Space holds breath. The Mothman passes a hidden, quiet player; it checks a
+spot only if it saw the player enter or heard noise from it.
+
+**Mothman AI** — states `ABSENT`, `LURK` (outside only: eyeshine/silhouette at lurk
+points), `INVESTIGATE` (goes to last noise/light), `HUNT` (enters a structure and walks a
+waypoint graph), `RETREAT`. Telegraph contract: static rises from 40 m, wing thud ≥ 4 s
+before it arrives anywhere, a screech when Hunt starts, and never closer than 6 s of
+travel to the player when a Hunt begins. Catch = within 1.6 m with line of sight to an
+unhidden player (or a hidden player who made noise).
+
+**Tension director** — tracks tension 0–1, enforces quiet gaps (≥ 45 s after any
+encounter), picks lurk moments, and yields entirely to scripted set pieces.
+
+**Failure** — cut to black, a one-line narrator fragment, reload the last checkpoint.
+Autosave at every beat.
+
+**Family NPCs** — `FamilyMember` interface (`set_pose`, `go_to`, `follow`, `say`). Bodies
+are swappable; shipped bodies are dim-lit low-detail stand-ins (see placeholders).
+
+**Settings** — graphics quality, VHS on/off + intensity, brightness, FOV, mouse
+sensitivity, invert Y, key remapping, master/voice/ambience volume, subtitles + size,
+reduce flashing, reduce screen shake.
+
+## 6. Technical plan
+- Worlds are generated by builder scripts from data (`scripts/world/`); `.tscn` files are
+  thin. One shared unit box mesh + world-triplanar materials keeps draw calls batched.
+- One world scene holds the whole farm (no loading screens).
+- Interior navigation for the Mothman and family uses a hand-authored waypoint graph
+  (`AStar3D`), which is deterministic and testable headless. No navmesh baking.
+- Story = ordered beats with data stamps for world state; coroutine per beat.
+- Performance target 60 fps on a mid-range GPU: ≤ 4 shadowed lights in view, MultiMesh
+  for corn/trees/grass, visibility ranges on clutter, 75 % render scale by default.
+
+## 7. Verification
+- `tools/smoke.sh` — loads every scene under the real renderer (Xvfb + llvmpipe) and
+  fails on any error or warning line.
+- `tools/screenshots.sh` — fixed camera positions; images reviewed after every milestone
+  for readability, lighting and scale.
+- `tools/autoplay.sh` — scripted critical path: teleports between objectives, fires
+  interactions, proves every act completes and each ending is reachable.
+- `tools/perf.sh` — draw calls / primitives / frame time at fixed positions.
+
+## 8. Milestones
+M0 setup · M1 player + interaction + flashlight + noise + settings (gray-box) ·
+M2 farmhouse + VHS shader · M3 exterior · M4 Mothman, director, hiding, audio ·
+M5 four acts scripted · M6 endings, polish, performance, export presets, README.
+
+## 9. Decisions and defaults (things the brief left open)
+| Topic | Decision |
+|---|---|
+| Godot version | 4.7.2 stable (latest stable at project start). |
+| Repo layout | Godot project at repo root. The unrelated existing `us-military-brief/` folder is left untouched apart from an empty `.gdignore` so Godot skips it. |
+| County / place names | Fictional: Calder County, Harlan Road, County Road 9. No real towns or stations. |
+| Date | Saturday, October 26. Dinner 7:40 pm; dawn 7:18 am (the night is compressed by narration). |
+| Why the breaker matters if the power is out | The grid drops in Act 2 and comes back by itself in Act 3 with every light on. Killing the main breaker is the fix. |
+| Walt's fate | Alive but hurt; hides in the machine shed. His keys open the chained stock gate at the road — that is what "saving Walt's keys" buys. |
+| Barricade room | Parents' bedroom, upstairs. |
+| Shotgun | Over the living-room mantel; 2 shells in the mantel box. Fires, kicks, deafens, does nothing. |
+| Jump scares | Exactly two: barn rafters (Act 2), kitchen window (Act 3). |
+| Doors | Damped animatable bodies rather than rigid-body hinges (reliability). |
+| Peek | Only from hiding spots (A/D). No general lean. |
+| Objectives | Shown as Eli's phone reminder + a brief fade-in line; no persistent HUD. |
+| Wristwatch | Hold T. Time advances with story beats, not real time. |
+| Controls | WASD, Shift sprint, Ctrl/C crouch, E interact, F flashlight, R radio, Tab phone, T watch, Space hold breath, LMB fire (shotgun out), 1 shotgun, Esc pause. Gamepad: sticks, A interact, B crouch, L3 sprint, Y flashlight, X radio, LB breath, RT fire, Back phone, Start pause. |
+| Render scale | 75 % (bilinear) by default; quality presets change shadows/fog/scale. |
+| Voice | Narrator + dialogue ship as subtitles with silent placeholder files per line. |
+| NPC bodies | Dim-lit stand-ins behind `FamilyMember`; swap list in `docs/placeholders.md`. |
+| Save | One slot, `user://save.json`, autosave per beat. Settings in `user://settings.cfg`. |
+| Failure fragments | Short narrator lines implying memory gaps ("I don't remember the next part.") then checkpoint. |
+| Debug | F3 overlay (AI state, noise, flags), `--beat=<id>` to start at a beat, `--autoplay=<ending>`. Debug keys only in debug builds. |
+| Language | English only. |

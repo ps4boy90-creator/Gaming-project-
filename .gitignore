@@ -1,0 +1,6 @@
+.godot/
+build/
+*.translation
+export_presets.local.cfg
+*.tmp
+__pycache__/
