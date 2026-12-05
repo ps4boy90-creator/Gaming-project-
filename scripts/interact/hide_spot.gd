@@ -1,7 +1,8 @@
 class_name HideSpot
 extends StaticBody3D
 ## A place to hide (closet, under a bed, behind bales). All offsets are local to this node.
-## The camera sits at `cam_local`, facing `cam_yaw_deg` (local), and can turn/peek a little.
+## Local +Z is the way out. The camera sits at `cam_local` and by default looks along
+## local +Z (towards the way out); `cam_yaw_deg` turns it from there. It can turn/peek a little.
 
 signal entered(player: Node)
 signal left(player: Node)
@@ -59,4 +60,4 @@ func exit_global() -> Vector3:
 
 
 func cam_yaw_global() -> float:
-	return global_rotation.y + deg_to_rad(cam_yaw_deg)
+	return global_rotation.y + deg_to_rad(cam_yaw_deg) + PI

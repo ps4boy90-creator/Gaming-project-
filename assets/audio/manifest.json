@@ -1,0 +1,870 @@
+{
+  "amb_crickets_loop": {
+    "file": "amb_crickets_loop.ogg",
+    "loop": true,
+    "seconds": 20.0,
+    "source": "procedural",
+    "desc": "sparse late-October crickets with faint katydid wash"
+  },
+  "amb_wind_loop": {
+    "file": "amb_wind_loop.ogg",
+    "loop": true,
+    "seconds": 20.0,
+    "source": "procedural",
+    "desc": "low steady night wind over open fields"
+  },
+  "amb_corn_rustle_loop": {
+    "file": "amb_corn_rustle_loop.ogg",
+    "loop": true,
+    "seconds": 10.0,
+    "source": "procedural",
+    "desc": "dry corn leaves rustling in swells"
+  },
+  "amb_fridge_hum_loop": {
+    "file": "amb_fridge_hum_loop.ogg",
+    "loop": true,
+    "seconds": 6.0,
+    "source": "procedural",
+    "desc": "old refrigerator hum with compressor rattle"
+  },
+  "amb_tv_static_loop": {
+    "file": "amb_tv_static_loop.ogg",
+    "loop": true,
+    "seconds": 6.0,
+    "source": "procedural",
+    "desc": "analog TV static with faint whine and flutter"
+  },
+  "amb_radio_static_loop": {
+    "file": "amb_radio_static_loop.ogg",
+    "loop": true,
+    "seconds": 8.0,
+    "source": "procedural",
+    "desc": "handheld radio static with crackles and pops"
+  },
+  "amb_radio_whine_loop": {
+    "file": "amb_radio_whine_loop.ogg",
+    "loop": true,
+    "seconds": 8.0,
+    "source": "procedural",
+    "desc": "heterodyne tuning whine over static (creature close)"
+  },
+  "amb_room_tone_loop": {
+    "file": "amb_room_tone_loop.ogg",
+    "loop": true,
+    "seconds": 10.0,
+    "source": "procedural",
+    "desc": "near-silent interior room tone"
+  },
+  "amb_creek_loop": {
+    "file": "amb_creek_loop.ogg",
+    "loop": true,
+    "seconds": 10.0,
+    "source": "procedural",
+    "desc": "small creek babble"
+  },
+  "amb_dread_drone_loop": {
+    "file": "amb_dread_drone_loop.ogg",
+    "loop": true,
+    "seconds": 16.0,
+    "source": "procedural",
+    "desc": "very low beating sub drone"
+  },
+  "amb_moth_presence_loop": {
+    "file": "amb_moth_presence_loop.ogg",
+    "loop": true,
+    "seconds": 10.0,
+    "source": "procedural",
+    "desc": "unnatural sub pulse with chitter and leathery movement"
+  },
+  "amb_heartbeat_loop": {
+    "file": "amb_heartbeat_loop.ogg",
+    "loop": true,
+    "seconds": 3.2,
+    "source": "procedural",
+    "desc": "four soft lub-dub heartbeats at 75 bpm"
+  },
+  "amb_cattle_shuffle_loop": {
+    "file": "amb_cattle_shuffle_loop.ogg",
+    "loop": true,
+    "seconds": 8.0,
+    "source": "procedural",
+    "desc": "cattle in stalls: stamps, chain clinks, snorts"
+  },
+  "amb_chicken_panic_loop": {
+    "file": "amb_chicken_panic_loop.ogg",
+    "loop": true,
+    "seconds": 5.0,
+    "source": "procedural",
+    "desc": "hens in panic: squawks and wing flutter"
+  },
+  "amb_dog_growl_loop": {
+    "file": "amb_dog_growl_loop.ogg",
+    "loop": true,
+    "seconds": 4.0,
+    "source": "procedural",
+    "desc": "low rough dog growl"
+  },
+  "amb_title_hum_loop": {
+    "file": "amb_title_hum_loop.ogg",
+    "loop": true,
+    "seconds": 12.0,
+    "source": "procedural",
+    "desc": "VHS hum bed with mournful two-note pad (title)"
+  },
+  "breath_calm_loop": {
+    "file": "breath_calm_loop.ogg",
+    "loop": true,
+    "seconds": 6.0,
+    "source": "procedural",
+    "desc": "quiet calm breathing, two cycles"
+  },
+  "breath_hard_loop": {
+    "file": "breath_hard_loop.ogg",
+    "loop": true,
+    "seconds": 4.0,
+    "source": "procedural",
+    "desc": "winded breathing after a sprint, three cycles"
+  },
+  "breath_shaky_loop": {
+    "file": "breath_shaky_loop.ogg",
+    "loop": true,
+    "seconds": 6.0,
+    "source": "procedural",
+    "desc": "frightened shaky breathing with tremor"
+  },
+  "breath_held_release": {
+    "file": "breath_held_release.ogg",
+    "loop": false,
+    "seconds": 1.5,
+    "source": "procedural",
+    "desc": "gasp and exhale after holding breath"
+  },
+  "amb_wind_gust_01": {
+    "file": "amb_wind_gust_01.ogg",
+    "loop": false,
+    "seconds": 5.0,
+    "source": "procedural",
+    "desc": "wind gust rising and falling (variant 1)"
+  },
+  "amb_wind_gust_02": {
+    "file": "amb_wind_gust_02.ogg",
+    "loop": false,
+    "seconds": 5.0,
+    "source": "procedural",
+    "desc": "wind gust rising and falling (variant 2)"
+  },
+  "creak_wood_01": {
+    "file": "creak_wood_01.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "old house timber creak (variant 1)"
+  },
+  "creak_wood_02": {
+    "file": "creak_wood_02.ogg",
+    "loop": false,
+    "seconds": 1.8,
+    "source": "procedural",
+    "desc": "old house timber creak (variant 2)"
+  },
+  "creak_wood_03": {
+    "file": "creak_wood_03.ogg",
+    "loop": false,
+    "seconds": 2.4,
+    "source": "procedural",
+    "desc": "old house timber creak (variant 3)"
+  },
+  "creak_wood_04": {
+    "file": "creak_wood_04.ogg",
+    "loop": false,
+    "seconds": 1.5,
+    "source": "procedural",
+    "desc": "old house timber creak (variant 4)"
+  },
+  "drip_01": {
+    "file": "drip_01.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "single cellar water drip (variant 1)"
+  },
+  "drip_02": {
+    "file": "drip_02.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "single cellar water drip (variant 2)"
+  },
+  "drip_03": {
+    "file": "drip_03.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "single cellar water drip (variant 3)"
+  },
+  "step_wood_01": {
+    "file": "step_wood_01.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on wood floor (variant 1)"
+  },
+  "step_wood_02": {
+    "file": "step_wood_02.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on wood floor (variant 2)"
+  },
+  "step_wood_03": {
+    "file": "step_wood_03.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on wood floor (variant 3)"
+  },
+  "step_wood_04": {
+    "file": "step_wood_04.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on wood floor (variant 4)"
+  },
+  "step_wood_05": {
+    "file": "step_wood_05.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on wood floor (variant 5)"
+  },
+  "step_grass_01": {
+    "file": "step_grass_01.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on grass (variant 1)"
+  },
+  "step_grass_02": {
+    "file": "step_grass_02.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on grass (variant 2)"
+  },
+  "step_grass_03": {
+    "file": "step_grass_03.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on grass (variant 3)"
+  },
+  "step_grass_04": {
+    "file": "step_grass_04.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on grass (variant 4)"
+  },
+  "step_grass_05": {
+    "file": "step_grass_05.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on grass (variant 5)"
+  },
+  "step_gravel_01": {
+    "file": "step_gravel_01.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on gravel (variant 1)"
+  },
+  "step_gravel_02": {
+    "file": "step_gravel_02.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on gravel (variant 2)"
+  },
+  "step_gravel_03": {
+    "file": "step_gravel_03.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on gravel (variant 3)"
+  },
+  "step_gravel_04": {
+    "file": "step_gravel_04.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on gravel (variant 4)"
+  },
+  "step_gravel_05": {
+    "file": "step_gravel_05.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on gravel (variant 5)"
+  },
+  "step_concrete_01": {
+    "file": "step_concrete_01.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on concrete (variant 1)"
+  },
+  "step_concrete_02": {
+    "file": "step_concrete_02.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on concrete (variant 2)"
+  },
+  "step_concrete_03": {
+    "file": "step_concrete_03.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on concrete (variant 3)"
+  },
+  "step_concrete_04": {
+    "file": "step_concrete_04.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on concrete (variant 4)"
+  },
+  "step_concrete_05": {
+    "file": "step_concrete_05.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on concrete (variant 5)"
+  },
+  "step_dirt_01": {
+    "file": "step_dirt_01.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on barn dirt and straw (variant 1)"
+  },
+  "step_dirt_02": {
+    "file": "step_dirt_02.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on barn dirt and straw (variant 2)"
+  },
+  "step_dirt_03": {
+    "file": "step_dirt_03.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on barn dirt and straw (variant 3)"
+  },
+  "step_dirt_04": {
+    "file": "step_dirt_04.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on barn dirt and straw (variant 4)"
+  },
+  "step_dirt_05": {
+    "file": "step_dirt_05.ogg",
+    "loop": false,
+    "seconds": 0.35,
+    "source": "procedural",
+    "desc": "footstep on barn dirt and straw (variant 5)"
+  },
+  "door_open_01": {
+    "file": "door_open_01.ogg",
+    "loop": false,
+    "seconds": 1.6,
+    "source": "procedural",
+    "desc": "interior door latch click and hinge creak (variant 1)"
+  },
+  "door_open_02": {
+    "file": "door_open_02.ogg",
+    "loop": false,
+    "seconds": 1.6,
+    "source": "procedural",
+    "desc": "interior door latch click and hinge creak (variant 2)"
+  },
+  "door_close_01": {
+    "file": "door_close_01.ogg",
+    "loop": false,
+    "seconds": 0.7,
+    "source": "procedural",
+    "desc": "interior door shutting, thud and latch (variant 1)"
+  },
+  "door_close_02": {
+    "file": "door_close_02.ogg",
+    "loop": false,
+    "seconds": 0.7,
+    "source": "procedural",
+    "desc": "interior door shutting, thud and latch (variant 2)"
+  },
+  "door_locked": {
+    "file": "door_locked.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "locked door handle rattle"
+  },
+  "door_knock_soft": {
+    "file": "door_knock_soft.ogg",
+    "loop": false,
+    "seconds": 1.0,
+    "source": "procedural",
+    "desc": "three quiet knuckle knocks on wood"
+  },
+  "drawer_open": {
+    "file": "drawer_open.ogg",
+    "loop": false,
+    "seconds": 0.7,
+    "source": "procedural",
+    "desc": "wooden drawer sliding open to its stop"
+  },
+  "drawer_close": {
+    "file": "drawer_close.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "wooden drawer pushed shut"
+  },
+  "switch_click": {
+    "file": "switch_click.ogg",
+    "loop": false,
+    "seconds": 0.15,
+    "source": "procedural",
+    "desc": "wall light switch"
+  },
+  "breaker_clunk": {
+    "file": "breaker_clunk.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "main breaker thrown, hum cutting out"
+  },
+  "power_down": {
+    "file": "power_down.ogg",
+    "loop": false,
+    "seconds": 2.5,
+    "source": "procedural",
+    "desc": "house power dying, whir pitching down"
+  },
+  "power_up_surge": {
+    "file": "power_up_surge.ogg",
+    "loop": false,
+    "seconds": 2.0,
+    "source": "procedural",
+    "desc": "power returning: relay, hum surge, ballast buzz"
+  },
+  "pickup_generic": {
+    "file": "pickup_generic.ogg",
+    "loop": false,
+    "seconds": 0.3,
+    "source": "procedural",
+    "desc": "soft item pickup"
+  },
+  "pickup_keys": {
+    "file": "pickup_keys.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "key ring jingle"
+  },
+  "flashlight_click": {
+    "file": "flashlight_click.ogg",
+    "loop": false,
+    "seconds": 0.12,
+    "source": "procedural",
+    "desc": "flashlight button"
+  },
+  "cloth_rustle": {
+    "file": "cloth_rustle.ogg",
+    "loop": false,
+    "seconds": 0.7,
+    "source": "procedural",
+    "desc": "laundry pulled off a line"
+  },
+  "feed_pour": {
+    "file": "feed_pour.ogg",
+    "loop": false,
+    "seconds": 1.8,
+    "source": "procedural",
+    "desc": "grain poured into a metal trough"
+  },
+  "bucket_metal": {
+    "file": "bucket_metal.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "metal pail set down"
+  },
+  "phone_buzz": {
+    "file": "phone_buzz.ogg",
+    "loop": false,
+    "seconds": 0.9,
+    "source": "procedural",
+    "desc": "phone vibrating twice on wood"
+  },
+  "radio_squelch": {
+    "file": "radio_squelch.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "radio squelch burst and cut"
+  },
+  "radio_click": {
+    "file": "radio_click.ogg",
+    "loop": false,
+    "seconds": 0.1,
+    "source": "procedural",
+    "desc": "radio push-to-talk click"
+  },
+  "shotgun_blast": {
+    "file": "shotgun_blast.ogg",
+    "loop": false,
+    "seconds": 2.8,
+    "source": "procedural",
+    "desc": "12-gauge blast with long tail"
+  },
+  "shotgun_dry_click": {
+    "file": "shotgun_dry_click.ogg",
+    "loop": false,
+    "seconds": 0.2,
+    "source": "procedural",
+    "desc": "shotgun firing pin on empty chamber"
+  },
+  "shotgun_pump": {
+    "file": "shotgun_pump.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "shotgun pump racked back and forward"
+  },
+  "shell_load": {
+    "file": "shell_load.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "shell pushed into the magazine"
+  },
+  "glass_break": {
+    "file": "glass_break.ogg",
+    "loop": false,
+    "seconds": 1.8,
+    "source": "procedural",
+    "desc": "window pane smashing, shards falling"
+  },
+  "glass_tinkle": {
+    "file": "glass_tinkle.ogg",
+    "loop": false,
+    "seconds": 0.9,
+    "source": "procedural",
+    "desc": "glass shards settling"
+  },
+  "object_fall_wood": {
+    "file": "object_fall_wood.ogg",
+    "loop": false,
+    "seconds": 0.6,
+    "source": "procedural",
+    "desc": "heavy object dropped on a wood floor"
+  },
+  "can_clatter": {
+    "file": "can_clatter.ogg",
+    "loop": false,
+    "seconds": 1.0,
+    "source": "procedural",
+    "desc": "tin can knocked over, bouncing"
+  },
+  "chain_rattle": {
+    "file": "chain_rattle.ogg",
+    "loop": false,
+    "seconds": 1.0,
+    "source": "procedural",
+    "desc": "gate chain rattle"
+  },
+  "gate_creak": {
+    "file": "gate_creak.ogg",
+    "loop": false,
+    "seconds": 1.8,
+    "source": "procedural",
+    "desc": "rusty metal farm gate swinging"
+  },
+  "padlock_open": {
+    "file": "padlock_open.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "padlock unlocked, shackle popping"
+  },
+  "truck_starter_fail": {
+    "file": "truck_starter_fail.ogg",
+    "loop": false,
+    "seconds": 3.0,
+    "source": "procedural",
+    "desc": "pickup starter cranking weakly and dying"
+  },
+  "furniture_drag": {
+    "file": "furniture_drag.ogg",
+    "loop": false,
+    "seconds": 2.2,
+    "source": "procedural",
+    "desc": "heavy dresser dragged over a wood floor"
+  },
+  "wing_thud_01": {
+    "file": "wing_thud_01.ogg",
+    "loop": false,
+    "seconds": 0.9,
+    "source": "procedural",
+    "desc": "one huge slow leathery wingbeat (variant 1)"
+  },
+  "wing_thud_02": {
+    "file": "wing_thud_02.ogg",
+    "loop": false,
+    "seconds": 0.9,
+    "source": "procedural",
+    "desc": "one huge slow leathery wingbeat (variant 2)"
+  },
+  "wing_thud_03": {
+    "file": "wing_thud_03.ogg",
+    "loop": false,
+    "seconds": 0.9,
+    "source": "procedural",
+    "desc": "one huge slow leathery wingbeat (variant 3)"
+  },
+  "wing_flurry": {
+    "file": "wing_flurry.ogg",
+    "loop": false,
+    "seconds": 2.4,
+    "source": "procedural",
+    "desc": "five accelerating heavy wingbeats (takeoff)"
+  },
+  "roof_thump_01": {
+    "file": "roof_thump_01.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "something heavy landing on the roof (variant 1)"
+  },
+  "roof_thump_02": {
+    "file": "roof_thump_02.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "something heavy landing on the roof (variant 2)"
+  },
+  "claws_wood_01": {
+    "file": "claws_wood_01.ogg",
+    "loop": false,
+    "seconds": 1.4,
+    "source": "procedural",
+    "desc": "slow claws dragging across wood (variant 1)"
+  },
+  "claws_wood_02": {
+    "file": "claws_wood_02.ogg",
+    "loop": false,
+    "seconds": 1.4,
+    "source": "procedural",
+    "desc": "slow claws dragging across wood (variant 2)"
+  },
+  "window_slam": {
+    "file": "window_slam.ogg",
+    "loop": false,
+    "seconds": 1.0,
+    "source": "procedural",
+    "desc": "large body hitting a window frame, glass rattling"
+  },
+  "screech_far": {
+    "file": "screech_far.ogg",
+    "loop": false,
+    "seconds": 3.5,
+    "source": "procedural",
+    "desc": "distant descending shriek across the valley"
+  },
+  "screech_near": {
+    "file": "screech_near.ogg",
+    "loop": false,
+    "seconds": 2.6,
+    "source": "procedural",
+    "desc": "close, low, tearing screech"
+  },
+  "moth_chitter_01": {
+    "file": "moth_chitter_01.ogg",
+    "loop": false,
+    "seconds": 2.0,
+    "source": "procedural",
+    "desc": "dry insectile chittering with breathy undertone (variant 1)"
+  },
+  "moth_chitter_02": {
+    "file": "moth_chitter_02.ogg",
+    "loop": false,
+    "seconds": 2.0,
+    "source": "procedural",
+    "desc": "dry insectile chittering with breathy undertone (variant 2)"
+  },
+  "dog_bark_01": {
+    "file": "dog_bark_01.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "farm dog bark (variant 1)"
+  },
+  "dog_bark_02": {
+    "file": "dog_bark_02.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "farm dog bark (variant 2)"
+  },
+  "dog_bark_03": {
+    "file": "dog_bark_03.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "farm dog bark (variant 3)"
+  },
+  "dog_whine_01": {
+    "file": "dog_whine_01.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "anxious dog whine (variant 1)"
+  },
+  "dog_whine_02": {
+    "file": "dog_whine_02.ogg",
+    "loop": false,
+    "seconds": 1.2,
+    "source": "procedural",
+    "desc": "anxious dog whine (variant 2)"
+  },
+  "cow_moo_01": {
+    "file": "cow_moo_01.ogg",
+    "loop": false,
+    "seconds": 2.2,
+    "source": "procedural",
+    "desc": "cow lowing (variant 1)"
+  },
+  "cow_moo_02": {
+    "file": "cow_moo_02.ogg",
+    "loop": false,
+    "seconds": 2.2,
+    "source": "procedural",
+    "desc": "cow lowing (variant 2)"
+  },
+  "cow_moo_03": {
+    "file": "cow_moo_03.ogg",
+    "loop": false,
+    "seconds": 2.2,
+    "source": "procedural",
+    "desc": "cow lowing (variant 3)"
+  },
+  "cow_panic_01": {
+    "file": "cow_panic_01.ogg",
+    "loop": false,
+    "seconds": 1.6,
+    "source": "procedural",
+    "desc": "distressed cow bellow (variant 1)"
+  },
+  "cow_panic_02": {
+    "file": "cow_panic_02.ogg",
+    "loop": false,
+    "seconds": 1.6,
+    "source": "procedural",
+    "desc": "distressed cow bellow (variant 2)"
+  },
+  "chicken_cluck_01": {
+    "file": "chicken_cluck_01.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "hen clucks (variant 1)"
+  },
+  "chicken_cluck_02": {
+    "file": "chicken_cluck_02.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "hen clucks (variant 2)"
+  },
+  "chicken_cluck_03": {
+    "file": "chicken_cluck_03.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "hen clucks (variant 3)"
+  },
+  "chicken_cluck_04": {
+    "file": "chicken_cluck_04.ogg",
+    "loop": false,
+    "seconds": 0.5,
+    "source": "procedural",
+    "desc": "hen clucks (variant 4)"
+  },
+  "owl_hoot": {
+    "file": "owl_hoot.ogg",
+    "loop": false,
+    "seconds": 2.5,
+    "source": "procedural",
+    "desc": "distant barred-owl hoots"
+  },
+  "sting_jump_01": {
+    "file": "sting_jump_01.ogg",
+    "loop": false,
+    "seconds": 2.5,
+    "source": "procedural",
+    "desc": "hard horror hit with metallic scrape and sub drop (variant 1)"
+  },
+  "sting_jump_02": {
+    "file": "sting_jump_02.ogg",
+    "loop": false,
+    "seconds": 2.5,
+    "source": "procedural",
+    "desc": "hard horror hit with metallic scrape and sub drop (variant 2)"
+  },
+  "sting_low_boom": {
+    "file": "sting_low_boom.ogg",
+    "loop": false,
+    "seconds": 4.0,
+    "source": "procedural",
+    "desc": "deep sub boom with long tail"
+  },
+  "sting_reveal_swell": {
+    "file": "sting_reveal_swell.ogg",
+    "loop": false,
+    "seconds": 10.0,
+    "source": "procedural",
+    "desc": "rising dissonant swell cutting to near-silence"
+  },
+  "tape_glitch_01": {
+    "file": "tape_glitch_01.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "VHS tracking glitch (variant 1)"
+  },
+  "tape_glitch_02": {
+    "file": "tape_glitch_02.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "VHS tracking glitch (variant 2)"
+  },
+  "tape_glitch_03": {
+    "file": "tape_glitch_03.ogg",
+    "loop": false,
+    "seconds": 0.4,
+    "source": "procedural",
+    "desc": "VHS tracking glitch (variant 3)"
+  },
+  "end_tone": {
+    "file": "end_tone.ogg",
+    "loop": false,
+    "seconds": 20.0,
+    "source": "procedural",
+    "desc": "solemn slow minor pad fading out (ending card)"
+  }
+}

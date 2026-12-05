@@ -7,4 +7,46 @@ project) or CC0 / public-domain from the sources listed here.
 - Godot Engine 4.7.2 — MIT license — https://godotengine.org
 
 ## External assets
-_(Logged as they are added.)_
+
+### PBR texture sets — ambientCG (CC0 1.0 Universal)
+Downloaded by `tools/fetch_textures.py` (1K or 2K JPG packages, resized to 1024/512 px;
+colour, OpenGL normal and roughness maps kept). License: https://creativecommons.org/publicdomain/zero/1.0/
+
+| Folder | ambientCG asset | Source |
+|---|---|---|
+| `assets/textures/wood_floor/` | WoodFloor043 | https://ambientcg.com/a/WoodFloor043 |
+| `assets/textures/plaster/` | PaintedPlaster017 | https://ambientcg.com/a/PaintedPlaster017 |
+| `assets/textures/siding/` | WoodSiding009 | https://ambientcg.com/a/WoodSiding009 |
+| `assets/textures/barn_wood/` | WoodSiding005 | https://ambientcg.com/a/WoodSiding005 |
+| `assets/textures/planks/` | Planks037A | https://ambientcg.com/a/Planks037A |
+| `assets/textures/grass/` | Grass004 | https://ambientcg.com/a/Grass004 |
+| `assets/textures/yard/` | Ground037 | https://ambientcg.com/a/Ground037 |
+| `assets/textures/gravel/` | Gravel041 | https://ambientcg.com/a/Gravel041 |
+| `assets/textures/dirt/` | Ground048 | https://ambientcg.com/a/Ground048 |
+| `assets/textures/leaves/` | ScatteredLeaves009 | https://ambientcg.com/a/ScatteredLeaves009 |
+| `assets/textures/metal_roof/` | CorrugatedSteel009 | https://ambientcg.com/a/CorrugatedSteel009 |
+| `assets/textures/concrete/` | Concrete031 | https://ambientcg.com/a/Concrete031 |
+| `assets/textures/brick/` | Bricks097 | https://ambientcg.com/a/Bricks097 |
+| `assets/textures/stone/` | Bricks075A | https://ambientcg.com/a/Bricks075A |
+| `assets/textures/fabric/` | Fabric061 | https://ambientcg.com/a/Fabric061 |
+| `assets/textures/tiles/` | Tiles107 | https://ambientcg.com/a/Tiles107 |
+| `assets/textures/linoleum/` | Tiles074 | https://ambientcg.com/a/Tiles074 |
+| `assets/textures/bark/` | Bark014 | https://ambientcg.com/a/Bark014 |
+| `assets/textures/shingles/` | RoofingTiles013A | https://ambientcg.com/a/RoofingTiles013A |
+| `assets/textures/wood/` | Wood066 | https://ambientcg.com/a/Wood066 |
+| `assets/textures/wood_dark/` | Wood051 | https://ambientcg.com/a/Wood051 |
+| `assets/textures/rust/` | Rust009 | https://ambientcg.com/a/Rust009 |
+| `assets/textures/painted_metal/` | Metal041B | https://ambientcg.com/a/Metal041B |
+| `assets/textures/carpet/` | Carpet012 | https://ambientcg.com/a/Carpet012 |
+| `assets/textures/hay/` | ThatchedRoof001A | https://ambientcg.com/a/ThatchedRoof001A |
+| `assets/textures/asphalt/` | Asphalt031 | https://ambientcg.com/a/Asphalt031 |
+| `assets/textures/leather/` | Leather037 | https://ambientcg.com/a/Leather037 |
+| `assets/textures/metal/` | Metal032 | https://ambientcg.com/a/Metal032 |
+
+## Generated in this repository (original, no external source)
+- `assets/audio/*.ogg` + `manifest.json` — every sound effect and ambience bed, synthesised
+  by `tools/gen_audio.py` (numpy only, fixed seeds).
+- `assets/textures/gen/*` and `assets/textures/wallpaper/` — drawings, calendar, mail,
+  photos, book spines, rug, quilt, curtains, clock face, labels, signs, plants and decals,
+  drawn by `tools/gen_textures.py`.
+- All geometry (house, furniture, props) is built from primitives in `scripts/world/`.

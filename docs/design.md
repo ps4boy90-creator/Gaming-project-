@@ -136,14 +136,18 @@ House front door faces south. Borders: tree lines (N, W), creek (E), fences, fog
 | Driveway | from (4, 12) south to z = 410 | gravel; mailbox and stock gate at the county road |
 | County road | z = 414 | runs E–W |
 
-Farmhouse plan (interior coordinates, floor-to-floor 3.0 m):
-- **Cellar:** one room; furnace, shelves, workbench, breaker panel (SE corner), bulkhead
-  exit (east wall). Stairs up to the mudroom.
-- **Ground:** living room (W front), kitchen/dining (E back, back door N), entry hall with
-  stairs (E front), mudroom/pantry (W back, cellar door).
-- **Upper:** parents' bedroom (W front), bathroom (W back), kids' room (E back, June's
-  window faces N/E toward barn and well), box room with attic stairs (E front).
-- **Attic:** one room under the gable, one window.
+Farmhouse plan (floor-to-floor 3.0 m; built by `scripts/world/house.gd`, which also
+holds the named standing points, room boxes and the terrain cut-outs):
+- **Cellar:** one windowless room; furnace (hide behind it), jar shelves, workbench,
+  breaker panel (east wall, SE corner), bulkhead door (east wall) with open stone steps
+  up to the yard. Stairs up along the north wall to the mudroom.
+- **Ground:** living room (W front: fireplace, shotgun over the mantel, TV), kitchen/dining
+  (E back: back door N, sink window N, the east window is the jump-scare window), entry
+  hall (E front) with an enclosed staircase and the under-stair closet, mudroom/pantry
+  (W back: cellar door). The rooms form a loop: living - hall - kitchen - mudroom - living.
+- **Upper:** parents' bedroom (W front, the barricade room), bathroom (W back), kids' room
+  (E back, June's window faces north), box room (E front), hall with the steep attic stairs.
+- **Attic:** one room under the gable; the gable window is boarded from inside.
 
 ## 5. Systems
 
@@ -246,3 +250,7 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Failure fragments | Short narrator lines implying memory gaps ("I don't remember the next part.") then checkpoint. |
 | Debug | F3 overlay (AI state, noise, flags), `--beat=<id>` to start at a beat, `--autoplay=<ending>`. Debug keys only in debug builds. |
 | Language | English only. |
+| Doors | Every door swings away from whoever opens it (closets and the wardrobe always open outward). An inward-swinging front door could shove the player into the corner behind it, so nothing swings toward the user except closet doors. |
+| Main staircase | Enclosed between two walls (old farmhouse style) rather than open with a balustrade: no light leaks between floors, one clear choke point, and a closet underneath. |
+| Cellar | No windows: with the breaker off it is the darkest place in the house. The bulkhead is barred from inside until the family uses it in Act 3. |
+| Interior lighting | Shadow-casting practical lights only, each with a faint unshadowed "bounce" light so rooms are not single hard pools. No baked GI (the world is built in code). |

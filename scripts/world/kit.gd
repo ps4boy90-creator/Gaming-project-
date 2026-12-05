@@ -193,7 +193,7 @@ func wall(a: Vector2, b: Vector2, y0: float, y1: float, thickness: float,
 
 ## Window: frame + mullions + glass pane set into an opening of a wall running a->b.
 func window(center: Vector3, width: float, height: float, along_x: bool, frame_mat: Material,
-		glass_mat: Material, depth := 0.22) -> MeshInstance3D:
+		glass_mat: Material, depth := 0.22, glass_into: StaticBody3D = null) -> MeshInstance3D:
 	var f := 0.05
 	var sx := func(w: float, d: float) -> Vector3: return Vector3(w, 1.0, d) if along_x else Vector3(d, 1.0, w)
 	var off := func(u: float) -> Vector3: return Vector3(u, 0, 0) if along_x else Vector3(0, 0, u)
@@ -213,5 +213,90 @@ func window(center: Vector3, width: float, height: float, along_x: bool, frame_m
 	var g: Vector3 = sx.call(width - f * 2.0, 0.012)
 	var pane := box(center, Vector3(g.x, height - f * 2.0, g.z), glass_mat, false)
 	var gs: Vector3 = sx.call(width, 0.06)
-	solid(center, Vector3(gs.x, height, gs.z))
+	solid(center, Vector3(gs.x, height, gs.z), Vector3.ZERO, glass_into)
 	return pane
+
+
+## Horizontal slab between x0..x1 / z0..z1 with its top at y_top, optionally with one
+## rectangular hole (Rect2 in x/z). Top layer and underside can use different materials.
+func slab(x0: float, x1: float, z0: float, z1: float, y_top: float, thick: float,
+		mat_top: Material, mat_bottom: Material = null, hole := Rect2(), into: StaticBody3D = null) -> void:
+	var rects: Array = []
+	if hole.size.x > 0.0 and hole.size.y > 0.0:
+		var hx0 := hole.position.x
+		var hx1 := hole.position.x + hole.size.x
+		var hz0 := hole.position.y
+		var hz1 := hole.position.y + hole.size.y
+		if hx0 > x0: rects.append([x0, hx0, z0, z1])
+		if hx1 < x1: rects.append([hx1, x1, z0, z1])
+		if hz0 > z0: rects.append([maxf(hx0, x0), minf(hx1, x1), z0, hz0])
+		if hz1 < z1: rects.append([maxf(hx0, x0), minf(hx1, x1), hz1, z1])
+	else:
+		rects.append([x0, x1, z0, z1])
+	for r in rects:
+		var cx := (float(r[0]) + float(r[1])) * 0.5
+		var cz := (float(r[2]) + float(r[3])) * 0.5
+		var sx := float(r[1]) - float(r[0])
+		var sz := float(r[3]) - float(r[2])
+		if sx <= 0.001 or sz <= 0.001:
+			continue
+		if mat_bottom != null and mat_bottom != mat_top:
+			var tt := minf(0.08, thick * 0.5)
+			box(Vector3(cx, y_top - tt * 0.5, cz), Vector3(sx, tt, sz), mat_top, false)
+			box(Vector3(cx, y_top - tt - (thick - tt) * 0.5, cz), Vector3(sx, thick - tt, sz), mat_bottom, false)
+			solid(Vector3(cx, y_top - thick * 0.5, cz), Vector3(sx, thick, sz), Vector3.ZERO, into)
+		else:
+			box(Vector3(cx, y_top - thick * 0.5, cz), Vector3(sx, thick, sz), mat_top, true, Vector3.ZERO, into)
+
+
+## Triangular gable wall in the plane x = px (or z = pz when along_x is false):
+## base from -half..+half at y0, apex at y1.
+func gable(center: Vector3, half: float, height: float, thickness: float, material: Material,
+		normal_along_x := true) -> MeshInstance3D:
+	var t := thickness * 0.5
+	var a: Vector3
+	var b: Vector3
+	var c := Vector3(0, height, 0)
+	var n: Vector3
+	if normal_along_x:
+		a = Vector3(0, 0, -half)
+		b = Vector3(0, 0, half)
+		n = Vector3(t, 0, 0)
+	else:
+		a = Vector3(-half, 0, 0)
+		b = Vector3(half, 0, 0)
+		n = Vector3(0, 0, t)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := (a + b + c) / 3.0
+	var tri := func(p: Vector3, q: Vector3, r: Vector3) -> void:
+		# Godot front faces are clockwise: outward normal = -cross. Flip if it points inward.
+		var out_n := -(q - p).cross(r - p).normalized()
+		var verts: Array = [p, q, r]
+		if out_n.dot((p + q + r) / 3.0 - g) < 0.0:
+			verts = [p, r, q]
+			out_n = -out_n
+		for v: Vector3 in verts:
+			st.set_normal(out_n)
+			st.add_vertex(v)
+	var quad_f := func(p: Vector3, q: Vector3, r: Vector3, s: Vector3) -> void:
+		tri.call(p, q, r)
+		tri.call(p, r, s)
+	tri.call(a + n, b + n, c + n)
+	tri.call(a - n, b - n, c - n)
+	quad_f.call(a - n, c - n, c + n, a + n)
+	quad_f.call(c - n, b - n, b + n, c + n)
+	quad_f.call(b - n, a - n, a + n, b + n)
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.position = center
+	root.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = PackedVector3Array([a + n, b + n, c + n, a - n, b - n, c - n])
+	cs.shape = sh
+	cs.position = center
+	body.add_child(cs)
+	return mi

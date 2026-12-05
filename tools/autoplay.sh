@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scripted critical-path run. Usage: tools/autoplay.sh [systems|best|partial|worst|all]
+# Scripted critical-path run. Usage: tools/autoplay.sh [systems|house|best|partial|worst|all]
 source "$(dirname "$0")/common.sh"
 MODE="${1:-all}"
 LOG="$ROOT/build/logs/autoplay_$MODE.log"

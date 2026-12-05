@@ -1,6 +1,7 @@
 extends Node
 ## Autoplay harness entry point.
 ##   --autoplay=systems            core-systems check in the gray-box test room
+##   --autoplay=house              walk-through of the farmhouse (points, stairs, doors, hiding)
 ##   --autoplay=best|partial|worst scripted critical path to that ending
 ##   --autoplay=all                all three endings back to back
 
@@ -10,8 +11,8 @@ var checks := 0
 
 func _ready() -> void:
 	var mode := String(Game.args.get("autoplay", "all"))
-	if mode == "systems":
-		var t: Node = load("res://tools/autoplay_systems.gd").new()
+	if mode == "systems" or mode == "house":
+		var t: Node = load("res://tools/autoplay_%s.gd" % mode).new()
 		add_child(t)
 		await t.call("run", self)
 	else:

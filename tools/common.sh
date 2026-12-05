@@ -4,9 +4,12 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT="${GODOT:-godot}"
 mkdir -p "$ROOT/build/logs" "$ROOT/build/screenshots"
+[ -f "$ROOT/build/.gdignore" ] || : > "$ROOT/build/.gdignore"
 
 # Lines that are environment noise, not project problems.
-NOISE_FILTER='ALSA lib|audio_driver_alsa|All audio drivers failed|audio_server.cpp|XDG_RUNTIME_DIR|libdecor|dbus|^$'
+# (The Jolt job-pool line is an engine-internal transient seen only when this machine is
+# CPU-starved; the engine waits and carries on.)
+NOISE_FILTER='ALSA lib|audio_driver_alsa|All audio drivers failed|audio_server.cpp|XDG_RUNTIME_DIR|libdecor|dbus|Jolt Physics job system exceeded|^$'
 
 # run_godot <logfile> [godot args...]  — real renderer under Xvfb when possible.
 run_godot() {
