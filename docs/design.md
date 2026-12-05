@@ -167,7 +167,7 @@ current reminder (the objective, written as Eli's own note).
 **Watch** — hold T: wrist glance with the time. **Radio** — R toggles; static = proximity;
 scripted story broadcasts play through it.
 
-**Noise** — `Noise.emit(pos, radius, kind)`. Reference radii: crouch step 1.5 m, walk 4 m,
+**Noise** — `NoiseSys.emit(pos, radius, kind)`. Reference radii: crouch step 1.5 m, walk 4 m,
 sprint 9 m, door 6 m, drawer 4 m, dropped prop 8 m, glass 18 m, shotgun 80 m.
 Holding breath (Space) while hidden removes breathing noise (2 m) for up to 9 s.
 

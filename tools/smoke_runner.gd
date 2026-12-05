@@ -30,7 +30,7 @@ func _ready() -> void:
 		print("[smoke] ok ", path)
 	if failed == 0:
 		print("[smoke] SMOKE_OK scenes=", scenes.size())
-	get_tree().quit(1 if failed > 0 else 0)
+	Game.quit(1 if failed > 0 else 0)
 
 
 func _find(dir_path: String) -> Array[String]:

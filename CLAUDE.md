@@ -48,7 +48,7 @@ Headless rendering here = Xvfb + Mesa llvmpipe Vulkan (slow, but real Forward+).
 ```
 project.godot
 scenes/            thin .tscn wrappers (main, title, world, test_room, ending)
-scripts/autoload/  Settings, Game, Noise, Sfx, Narration, Power, Hud
+scripts/autoload/  Settings, Game, NoiseSys, Sfx, Narration, Power, Hud
 scripts/player/    controller, flashlight, inventory, hiding
 scripts/interact/  Interactable base + door, drawer, switch, pickup, hide spot, props
 scripts/world/     Build helpers, house/farm/barn builders, props, sky
@@ -70,7 +70,7 @@ docs/              design.md, progress.md, placeholders.md
 - Asset access goes through interfaces so placeholders can be swapped without code edits:
   `Sfx` (sound id → file via `assets/audio/manifest.json`), `Build.mat()` (texture set
   name → folder), `FamilyMember` (NPC body), `Narration` (line id → text + audio file).
-- Electric lights register with `Power`; noise goes through `Noise.emit()`. The Mothman
+- Electric lights register with `Power`; noise goes through `NoiseSys.emit()`. The Mothman
   reads only those two systems plus line of sight — no hidden knowledge of the player.
 - Story state is data: each beat has a world-state stamp so any checkpoint can be loaded
   cold (used by checkpoints and by the autoplay harness).

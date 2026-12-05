@@ -177,10 +177,12 @@ func binding_text(action: String) -> String:
 		return "?"
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
-			var kc := DisplayServer.keyboard_get_keycode_from_physical((ev as InputEventKey).physical_keycode)
-			var s := OS.get_keycode_string(kc)
+			var pk := (ev as InputEventKey).physical_keycode
+			var s := ""
+			if DisplayServer.get_name() != "headless":
+				s = OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(pk))
 			if s == "":
-				s = OS.get_keycode_string((ev as InputEventKey).physical_keycode)
+				s = OS.get_keycode_string(pk)
 			return s
 		if ev is InputEventMouseButton:
 			match (ev as InputEventMouseButton).button_index:

@@ -18,6 +18,11 @@ boot_splash/show_image=false
 
 Settings="*res://scripts/autoload/settings.gd"
 Game="*res://scripts/autoload/game.gd"
+NoiseSys="*res://scripts/autoload/noise_sys.gd"
+Power="*res://scripts/autoload/power.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
+Narration="*res://scripts/autoload/narration.gd"
+Hud="*res://scripts/autoload/hud.gd"
 
 [display]
 

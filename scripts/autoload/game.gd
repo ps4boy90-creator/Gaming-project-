@@ -42,10 +42,35 @@ func _ready() -> void:
 		if args.has(m):
 			tool_mode = m
 	fast = tool_mode == "autoplay" or tool_mode == "smoke"
+	get_tree().auto_accept_quit = false
 
 
 func is_tool() -> bool:
 	return tool_mode != ""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit(0)
+
+
+## Clean exit: stop every audio player first so no playback objects outlive the engine.
+func quit(code := 0) -> void:
+	get_tree().paused = false
+	_stop_audio(get_tree().root)
+	# the audio server releases playbacks on its own thread: give it real time, not frames
+	for i in 4:
+		await get_tree().process_frame
+		OS.delay_msec(60)
+	get_tree().quit(code)
+
+
+func _stop_audio(n: Node) -> void:
+	if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+		n.call("stop")
+		n.set("stream", null)
+	for c in n.get_children():
+		_stop_audio(c)
 
 
 # ---------------------------------------------------------------- flags / items
