@@ -174,24 +174,55 @@ scripted story broadcasts play through it.
 
 **Noise** — `NoiseSys.emit(pos, radius, kind)`. Reference radii: crouch step 1.5 m, walk 4 m,
 sprint 9 m, door 6 m, drawer 4 m, dropped prop 8 m, glass 18 m, shotgun 80 m.
-Holding breath (Space) while hidden removes breathing noise (2 m) for up to 9 s.
+Holding breath (Space) while hidden removes breathing noise for up to 10 s. Calm
+breathing carries 1.6 m; out of breath (after sprinting) it carries 3.5 m until the
+stamina comes back, which it does while hiding.
 
 **Power** — registry of every electric light with switch state; main breaker and grid
 state. `Power.lit_sources()` is what the creature can see.
 
 **Hiding** — closets, under beds, behind bales. Enter with interact; camera constrained;
-peek with A/D; Space holds breath. The Mothman passes a hidden, quiet player; it checks a
-spot only if it saw the player enter or heard noise from it.
+peek with A/D; Space holds breath. The Mothman passes a hidden, quiet player; it takes
+someone from a hiding place only if it saw them go in or heard noise from it. While it
+searches a room it sometimes walks up to a hiding place there and stands listening for
+two seconds: that is the moment to hold your breath.
 
-**Mothman AI** — states `ABSENT`, `LURK` (outside only: eyeshine/silhouette at lurk
-points), `INVESTIGATE` (goes to last noise/light), `HUNT` (enters a structure and walks a
-waypoint graph), `RETREAT`. Telegraph contract: static rises from 40 m, wing thud ≥ 4 s
-before it arrives anywhere, a screech when Hunt starts, and never closer than 6 s of
-travel to the player when a Hunt begins. Catch = within 1.6 m with line of sight to an
-unhidden player (or a hidden player who made noise).
+**Mothman AI** (`scripts/ai/mothman.gd`) — states `ABSENT`, `LURK` (stands at a perch
+and watches: eyeshine or a silhouette; never attacks from it, leaves when approached,
+stared at, or when its time is up), `INVESTIGATE` (goes to a noise or a light, looks the
+place over, leaves), `HUNT` (searches the rooms round the last place it had reason to
+think you were), `RETREAT`, plus `SCRIPTED` for set pieces. It moves kinematically along
+a hand-authored graph of 102 named nodes (`scripts/ai/waypoints.gd`): it walks indoors
+and across short outdoor stretches, flies anything longer and to and from its perches.
+What it knows: noises that reach it (`NoiseSys`, radius-limited), lit electric lights
+(`Power`), and what it can see (a ray from its eyes; 14 m in the dark, 34 m if you carry a
+light or stand in one, 4 m if you crouch in standing corn; window glass blocks it).
+Telegraph contract, all of it checked by `tools/autoplay.sh ai`:
+- radio static rises from 40 m, the insects stop from 55 m, the TV goes to snow, lamps
+  near it stutter, the flashlight dims to a fifth right beside it, livestock panic;
+- wing beats for ≥ 4 s before it lands anywhere near you;
+- a screech when a hunt starts, and never less than 6 s between that screech and the
+  earliest moment it could reach you; if it finds you later in the same hunt it shrieks
+  and holds for a second before it comes;
+- closed doors cost it a second and are heard opening; locked doors are rattled for
+  2.6 s and then forced; a barred door (the barricade) holds, and it gives up;
+- catch = within 1.6 m with line of sight to an unhidden player, or a check of a hiding
+  place it saw you enter or heard you in. The shotgun can hit it; it only tells it where
+  you are.
 
-**Tension director** — tracks tension 0–1, enforces quiet gaps (≥ 45 s after any
-encounter), picks lurk moments, and yields entirely to scripted set pieces.
+**Tension director** (`scripts/ai/director.gd`) — modes `OFF`, `AMBIENT` (Acts 1–2 and
+4: it only ever lurks) and `SIEGE` (Act 3). "Heat" rises with lit lights and loud noise
+and shortens the quiet between visits from 80 s toward the 45 s minimum; it never goes
+below that. In a dark, quiet siege it walks past outside twice, then comes in; a lit
+lamp brings it to that lamp (so a light left on in the barn is a decoy); a gunshot ends
+the quiet at once. `hold(true)` hands the creature to a set piece; `hold(false)` takes it
+away again and starts a full quiet gap. It also drives the tension value the VHS pass,
+breathing and the dread drone read.
+
+**Ambience** (`scripts/world/ambience.gd`) — crickets, wind and room-tone beds that
+cross-fade indoors/outdoors, fixed sources (fridge, creek, corn, cattle, hens, cellar
+drip, the TV), sparse one-shots (far dog, owl, house creaks), and the reactions listed
+above. Silence is the alarm.
 
 **Failure** — cut to black, a one-line narrator fragment, reload the last checkpoint.
 Autosave at every beat.
@@ -265,4 +296,12 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Stock gate | Chained. Walt's keys unlock it; without them the story offers "climb over" (slower, noisy). |
 | Vegetation | Crossed alpha-tested cards in chunked MultiMeshes with wind sway (corn, stubble, grass tufts, reeds, trees), distance-culled. Trees are silhouettes first: they are only ever seen at night. |
 | Final reveal distance | The silo is ~450 m from the county road, too far (and too fogged) to read. The reveal is staged from the road looking back up the lane at the last power pole (~120 m), against the first gray light; the silo keeps its role for mid-game sightings from the yard. Set in M5. |
+| Mothman movement | Kinematic along a hand-authored waypoint graph, not physics or a navmesh: deterministic, cheap, testable, and it can never get stuck on furniture. It chases in a straight line only while the floor between is clear (a low ray), otherwise along the graph. Outdoors it may pass through a fence or a hedge card; it is flying or half-flying there. |
+| Mothman body | Built in code (`scripts/ai/mothman_body.gd`): near-black matte figure 2.3 m tall with bird legs, a shoulder hump, no neck and no face, folding wing fans (3.3 m open) and two eyeshine quads that never shrink below a few pixels, so the eyes read as glints at 100 m. A faint shadowed red glow lights surfaces within 2 m of its face. Swappable behind four methods. |
+| Never fully lit | The flashlight loses 80 % of its output within ~3 m of it; its skin reflects almost nothing; scripted sightings are always backlit or behind glass. |
+| What it cannot do | See through window glass, hear a held breath, open a barred door, come from the south (the lane is the way out). It does not know where the player is unless one of its three senses told it. |
+| Hearing while away | When it is not on the farm only a noise of 60 m radius or more reaches it — in practice the shotgun. Everything else is the director's business. |
+| Listening at hiding places | 65 % of the time, after looking a room over, it walks to the nearest hiding place in that room and listens for 2 s. It has no idea whether anyone is in it. |
+| Lights as bait | The director sends it to the strongest lit lamp wherever that is; the TV counts slightly more than a bulb. Leaving the barn light on draws it there. |
+| June's "man at the window" | A perch in the back yard under her (first-floor) window; the kitchen jump scare uses a perch outside the kitchen's east window. |
 | Recorded sounds | CC0 recordings in `assets/audio_ext/` override procedural sounds of the same id. They were chosen by description and length, not by ear (no audio device here): listed in `docs/placeholders.md` as "audition before release". |

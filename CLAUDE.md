@@ -36,7 +36,7 @@ survivor (Eli). Fear comes from atmosphere, sound and dread. Full plan: `docs/de
 tools/import.sh            # import assets (needed after adding/changing assets)
 tools/smoke.sh             # load every scene, fail on any error/warning
 tools/screenshots.sh [set] # capture fixed camera positions into build/screenshots/
-tools/autoplay.sh [mode]   # systems | house | farm | best | partial | worst | all
+tools/autoplay.sh [mode]   # systems | house | farm | ai | best | partial | worst | all
 tools/perf.sh              # frame/draw-call profile at fixed camera positions
 python3 tools/gen_audio.py     # regenerate procedural audio
 python3 tools/gen_textures.py  # regenerate procedural textures (drawings, calendar, corn…)
@@ -73,6 +73,9 @@ docs/              design.md, progress.md, placeholders.md
   name → folder), `FamilyMember` (NPC body), `Narration` (line id → text + audio file).
 - Electric lights register with `Power`; noise goes through `NoiseSys.emit()`. The Mothman
   reads only those two systems plus line of sight — no hidden knowledge of the player.
+- The Mothman moves along the named graph in `scripts/ai/waypoints.gd`. New rooms, doors or
+  furniture that block a path need the graph updated; `tools/autoplay.sh ai` checks every
+  edge against the world. Sandbox: `godot --path . -- --moth=siege` (or `ambient`).
 - Story state is data: each beat has a world-state stamp so any checkpoint can be loaded
   cold (used by checkpoints and by the autoplay harness).
 - Smoke test must stay at zero errors and zero warnings.

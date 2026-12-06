@@ -14,6 +14,8 @@ var _streams: Dictionary = {}
 var _variants: Dictionary = {}
 var missing: Dictionary = {}
 var _tracked: Array = []      # [player3d, base_db, occlusion 0..1]
+## Set by Game.quit(): no new one-shots start while the engine is shutting down.
+var closing := false
 var _occ_timer := 0.0
 var _last_variant: Dictionary = {}
 ## ids that should come from assets/audio_ext (real CC0 recordings) when present.
@@ -143,7 +145,7 @@ func stream(id: String) -> AudioStream:
 ## Non-positional one-shot (UI, player-internal sounds).
 func play(id: String, volume_db := 0.0, pitch := 1.0, bus := "SFX") -> AudioStreamPlayer:
 	var s := stream(id)
-	if s == null:
+	if s == null or closing:
 		return null
 	var p := AudioStreamPlayer.new()
 	p.stream = s
@@ -160,7 +162,7 @@ func play(id: String, volume_db := 0.0, pitch := 1.0, bus := "SFX") -> AudioStre
 func play_at(id: String, pos: Vector3, volume_db := 0.0, max_dist := 30.0, pitch_jitter := 0.06,
 		bus := "SFX") -> AudioStreamPlayer3D:
 	var s := stream(id)
-	if s == null:
+	if s == null or closing:
 		return null
 	var p := _make3d(s, volume_db, max_dist, bus)
 	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)

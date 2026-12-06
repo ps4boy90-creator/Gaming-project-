@@ -3,6 +3,7 @@ extends Node
 ##   --autoplay=systems            core-systems check in the gray-box test room
 ##   --autoplay=house              walk-through of the farmhouse (points, stairs, doors, hiding)
 ##   --autoplay=farm               walk-through of the exterior (barn, shed, lane, fences, bounds)
+##   --autoplay=ai                 the Mothman and the director keep their promises
 ##   --autoplay=best|partial|worst scripted critical path to that ending
 ##   --autoplay=all                all three endings back to back
 
@@ -12,7 +13,7 @@ var checks := 0
 
 func _ready() -> void:
 	var mode := String(Game.args.get("autoplay", "all"))
-	if mode in ["systems", "house", "farm"]:
+	if mode in ["systems", "house", "farm", "ai"]:
 		var t: Node = load("res://tools/autoplay_%s.gd" % mode).new()
 		add_child(t)
 		await t.call("run", self)

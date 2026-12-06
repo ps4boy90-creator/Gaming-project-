@@ -9,6 +9,10 @@ var terrain: Dictionary
 var env: Environment
 var moon: DirectionalLight3D
 var sky_mat: ShaderMaterial
+var graph: Waypoints
+var mothman: Mothman
+var director: Director
+var ambience: Ambience
 var _clock := 0.0
 var _clock_tick := 0.0
 var _base_fog := 0.0
@@ -33,6 +37,22 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	player.teleport(House.POINTS["kitchen"] + Vector3(0, 0.05, 0), -90.0)
+	graph = Waypoints.build(farm["points"])
+	mothman = Mothman.new()
+	add_child(mothman)
+	mothman.setup(graph)
+	director = Director.new()
+	add_child(director)
+	director.setup(mothman)
+	director.safe_point = House.POINTS["kitchen"] + Vector3(0, 0.05, 0)
+	ambience = Ambience.new()
+	add_child(ambience)
+	# sandbox: --moth=siege|ambient lets the creature loose without the story
+	match String(Game.args.get("moth", "")):
+		"siege":
+			director.set_mode(Director.Mode.SIEGE, 12.0)
+		"ambient":
+			director.set_mode(Director.Mode.AMBIENT, 8.0)
 	Hud.set_gameplay(true)
 	Hud.debug_provider = _debug_text
 	Settings.changed.connect(_apply_quality)
@@ -228,14 +248,32 @@ func has_point(id: String) -> bool:
 
 func _debug_text() -> String:
 	var lp := player.global_position
-	return "pos %.1f %.1f %.1f  room %s\nnoise: %s r=%.1f age=%.1f\nstamina %.2f battery %.2f  surface %s  lit %d" % [
+	return "pos %.1f %.1f %.1f  room %s\nnoise: %s r=%.1f age=%.1f\nstamina %.2f battery %.2f  surface %s  lit %d\nmoth %s at '%s' d=%.0f sees=%s   director %s tension %.2f heat %.2f quiet %.0f (%s)" % [
 		lp.x, lp.y, lp.z, House.room_at(lp), NoiseSys.last_kind, NoiseSys.last_radius, NoiseSys.age(),
-		player.stamina, player.battery, player.surface, Power.lit_sources().size()]
+		player.stamina, player.battery, player.surface, Power.lit_sources().size(),
+		mothman.state_name(), mothman.node_at if mothman.node_at != "" else mothman.perch_at,
+		minf(mothman.distance_to_player(), 999.0), mothman.sees_player,
+		director.mode_name(), director.tension, director.heat, director.quiet_left, director.last_kind]
 
 
 ## Screenshot / test hook.
 func debug_setup(what: String) -> void:
 	for part in what.split(","):
+		if part.begins_with("moth:"):
+			# moth:<perch or node>[:open] — stand it somewhere, watching the camera
+			var bits := part.split(":")
+			var where := String(bits[1])
+			var at: Vector3 = graph.perches[where] if graph.perches.has(where) else graph.pos.get(where, Vector3.ZERO)
+			mothman.place(at, 0.0, 1.0 if bits.size() > 2 and bits[2] == "open" else 0.0)
+			mothman.face_player = true
+			if graph.has(where):
+				mothman.node_at = where
+			continue
+		if part.begins_with("mothgo:"):
+			# mothgo:<node> — walk it there from wherever "moth:" put it
+			mothman.face_player = false
+			mothman.scripted_walk(String(part.split(":")[1]))
+			continue
 		match part:
 			"evening":
 				Power.set_grid(true)

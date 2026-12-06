@@ -21,7 +21,7 @@ const STAMINA_SECONDS := 6.0
 const STAMINA_REGEN_SECONDS := 5.0
 const STAMINA_REGEN_DELAY := 2.5
 const REACH := 2.3
-const BREATH_MAX := 9.0
+const BREATH_MAX := 10.0
 const BATTERY_SECONDS := 300.0
 const GRAVITY := 14.0
 
@@ -371,6 +371,7 @@ func enter_hide(spot: HideSpot) -> void:
 	spot.occupied = true
 	velocity = Vector3.ZERO
 	_col.disabled = true
+	global_position = spot.global_position     # the body is in the hiding place, not beside it
 	set_shotgun(false)
 	_peek = 0.0
 	yaw = spot.cam_yaw_global()
@@ -438,11 +439,13 @@ func _update_flashlight(delta: float) -> void:
 			set_flashlight(false)
 			return
 	var base := 10.0 * (0.35 + 0.65 * smoothstep(0.0, 0.18, battery))
-	flashlight.base_energy = base
-	# it interferes with anything electric when it is close
+	# it interferes with anything electric when it is close, and right on top of you the
+	# beam all but dies: it is never properly lit
 	var prox := 0.0
 	if Game.mothman != null and Game.mothman.has_method("proximity"):
 		prox = float(Game.mothman.call("proximity", global_position, 25.0))
+		base *= lerpf(1.0, 0.2, smoothstep(0.0, 0.7, float(Game.mothman.call("proximity", global_position, 9.0))))
+	flashlight.base_energy = base
 	_flicker_t -= delta
 	if _flicker_t <= 0.0:
 		if prox > 0.05 or battery < 0.08:
@@ -575,6 +578,13 @@ func _update_target() -> void:
 func _physics_process(delta: float) -> void:
 	if hidden_in != null:
 		velocity = Vector3.ZERO
+		# getting your breath back is the point of hiding
+		sprinting = false
+		_regen_wait = maxf(0.0, _regen_wait - delta)
+		if _regen_wait <= 0.0:
+			stamina = minf(1.0, stamina + delta / STAMINA_REGEN_SECONDS)
+		if exhausted and stamina > 0.35:
+			exhausted = false
 		return
 	var input := Vector2.ZERO
 	if _can_act() and not seated:

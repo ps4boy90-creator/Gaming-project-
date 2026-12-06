@@ -6,7 +6,7 @@ signal emitted(pos: Vector3, radius: float, kind: String)
 
 ## Reference radii in metres (how far away the noise can be heard).
 const R := {
-	"step_crouch": 1.5, "step_walk": 4.0, "step_sprint": 9.0, "breath": 2.0,
+	"step_crouch": 1.5, "step_walk": 4.0, "step_sprint": 9.0, "breath": 1.6,
 	"gasp": 5.0, "door": 6.0, "door_slam": 10.0, "drawer": 4.0, "switch": 2.0,
 	"prop": 8.0, "glass": 18.0, "gunshot": 80.0, "breaker": 9.0, "knock": 5.0,
 	"furniture": 9.0, "radio": 3.0, "pickup": 1.5, "truck": 22.0, "gate": 10.0,

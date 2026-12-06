@@ -57,6 +57,7 @@ func _notification(what: int) -> void:
 ## Clean exit: stop every audio player first so no playback objects outlive the engine.
 func quit(code := 0) -> void:
 	get_tree().paused = false
+	Sfx.closing = true          # nothing new may start while the old playbacks drain
 	_stop_audio(get_tree().root)
 	# the audio server releases playbacks on its own thread: give it real time, not frames
 	for i in 4:

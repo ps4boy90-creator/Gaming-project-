@@ -90,6 +90,28 @@ const SETS := {
 			{"name": "settings", "setup_hud": "settings"},
 		],
 	},
+	"moth": {
+		"scene": "res://scenes/world.tscn",
+		"shots": [
+			{"name": "day_folded", "pos": Vector3(10.0, 0, 10.5), "ground": true, "look": Vector3(10.0, 1.3, 5.0), "setup": "night,day,moth:yard", "frames": 30},
+			{"name": "day_open", "pos": Vector3(10.0, 0, 10.5), "ground": true, "look": Vector3(10.0, 1.3, 5.0), "setup": "moth:yard:open", "frames": 60},
+			{"name": "day_side", "pos": Vector3(13.6, 0, 7.6), "ground": true, "look": Vector3(10.0, 1.3, 5.0), "setup": "moth:yard:open", "frames": 60},
+			{"name": "ridge", "pos": Vector3(22.0, 0, -4.0), "ground": true, "look_at": "barn_door_out", "look_off": Vector3(0.8, 8.6, -2.0), "setup": "night,blackout,moth:barn_ridge", "frames": 40},
+			{"name": "ridge_open", "pos": Vector3(22.0, 0, -4.0), "ground": true, "look_at": "barn_door_out", "look_off": Vector3(0.8, 8.6, -2.0), "setup": "moth:barn_ridge:open", "frames": 60},
+			{"name": "from_junes_window", "at": "june_window", "off": Vector3(0, 0, -0.9), "look": Vector3(3.0, 1.5, -17.0), "setup": "evening,moth:window_watch", "frames": 30},
+			{"name": "well", "at": "duke_watch", "off": Vector3(-6.0, 0, 0), "look_at": "well_figure", "look_off": Vector3(0, 1.6, 0), "setup": "moth:well_figure", "frames": 30},
+			{"name": "corn_glint", "at": "duke_watch", "look": Vector3(-24.9, 2.3, -43.1), "setup": "moth:corn_glint", "frames": 30},
+			{"name": "silo", "at": "paddock_gate", "look_at": "silo_base", "look_off": Vector3(4.4, 16.0, -1.0), "setup": "blackout,moth:silo_top:open", "frames": 60},
+			{"name": "rafters", "at": "barn_door_in", "look_at": "barn_perch", "look_off": Vector3(0, 1.2, 0), "setup": "dark,moth:barn_perch", "frames": 30},
+			{"name": "aisle_torch", "at": "barn_door_in", "look_at": "barn_aisle_n", "look_off": Vector3(0, 1.5, 0), "setup": "moth:barn_aisle_n", "frames": 30},
+			{"name": "hall_dark", "at": "living", "look_at": "front_door_in", "look_off": Vector3(0, 1.5, 0), "setup": "blackout,moth:entry", "frames": 30},
+			{"name": "hall_torch", "at": "living", "look_at": "front_door_in", "look_off": Vector3(0, 1.5, 0), "setup": "dark,moth:entry", "frames": 30},
+			{"name": "walking", "at": "living", "look_at": "front_door_in", "look_off": Vector3(0, 1.5, 0), "setup": "dark,doors_open,moth:porch,mothgo:living_e", "frames": 24},
+			{"name": "window", "at": "kitchen_window_view", "off": Vector3(-1.6, 0, 0.3), "look": Vector3(6.0, 2.05, -1.8), "setup": "evening,moth:kitchen_window", "frames": 30},
+			{"name": "window_dark", "at": "kitchen_window_view", "off": Vector3(-1.6, 0, 0.3), "look": Vector3(6.0, 2.05, -1.8), "setup": "blackout,moth:kitchen_window", "frames": 30},
+			{"name": "pole_dawn", "at": "road", "off": Vector3(0, 0, 1.0), "look": Vector3(-8.0, 9.0, 291.0), "setup": "night,blackout,dawn,moth:pole_8:open", "frames": 60, "fov": 45.0},
+		],
+	},
 	"testroom": {
 		"scene": "res://scenes/test_room.tscn",
 		"shots": [
