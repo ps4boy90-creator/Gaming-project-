@@ -78,7 +78,7 @@ func _place(t: float) -> void:
 	var vs := get_viewport_rect().size
 	var x := vs.x * 0.62
 	var y_down := vs.y + 30.0
-	var y_up := vs.y - H + 40.0
+	var y_up := vs.y - H - 14.0
 	_panel.position = Vector2(x, lerpf(y_down, y_up, t))
 	_panel.visible = t > 0.001
 

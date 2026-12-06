@@ -20,6 +20,8 @@ var fast := false
 var flags: Dictionary = {}
 var inventory: Dictionary = {}
 var checkpoint := ""
+## Flags and inventory as they stood when the checkpoint was taken (restored on failure).
+var snapshot: Dictionary = {}
 
 ## Live references, set by the scenes that own them.
 var player: Node3D = null
@@ -147,6 +149,7 @@ func has_save() -> bool:
 
 func save_checkpoint(beat: String) -> void:
 	checkpoint = beat
+	snapshot = {"flags": flags.duplicate(true), "inventory": inventory.duplicate(true)}
 	if is_tool():
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -173,6 +176,14 @@ func load_save() -> bool:
 	return checkpoint != ""
 
 
+## Put flags and inventory back the way they were at the last checkpoint.
+func restore_snapshot() -> void:
+	if snapshot.is_empty():
+		return
+	flags = (snapshot["flags"] as Dictionary).duplicate(true)
+	inventory = (snapshot["inventory"] as Dictionary).duplicate(true)
+
+
 func clear_save() -> void:
 	if has_save():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
@@ -182,3 +193,4 @@ func reset_run() -> void:
 	flags = {}
 	inventory = {}
 	checkpoint = ""
+	snapshot = {}

@@ -66,9 +66,12 @@ func _ready() -> void:
 	add_child(foot)
 
 	_hum = Sfx.loop("amb_title_hum_loop", -14.0, "Ambience", self)
-	Hud.menu_closed.connect(func() -> void:
-		if is_inside_tree() and _menu.get_child_count() > 0:
-			(_menu.get_child(2) as Button).grab_focus())
+	Hud.menu_closed.connect(_on_menu_closed)
+
+
+func _on_menu_closed() -> void:
+	if is_inside_tree() and _menu.get_child_count() > 0:
+		(_menu.get_child(2) as Button).grab_focus()
 
 
 func _button(text: String, cb: Callable) -> Button:

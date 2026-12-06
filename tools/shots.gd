@@ -121,4 +121,101 @@ const SETS := {
 			{"name": "flashlight", "pos": Vector3(-2, 0.05, 2.5), "look": Vector3(-2, 1.0, -3), "setup": "flashlight"},
 		],
 	},
+	# ---- the story: each set loads one checkpoint cold (tools/screenshots.sh story_<x>) ----
+	"story_dinner": {
+		"scene": "res://scenes/world.tscn", "beat": "a1_dinner",
+		"shots": [
+			{"name": "seat", "look": Vector3(1.9, 1.6, -1.0), "wait": 16.0, "hud": true},
+			{"name": "table", "pos": Vector3(0.7, 0.55, -2.9), "look": Vector3(3.2, 1.3, -0.9)},
+			{"name": "table_south", "pos": Vector3(4.9, 0.55, 0.6), "look": Vector3(2.6, 1.2, -1.2)},
+		],
+	},
+	"story_chores": {
+		"scene": "res://scenes/world.tscn", "beat": "a1_wash",
+		"shots": [
+			{"name": "duke", "at": "yard", "off": Vector3(2.5, 0, -7.0), "look_at": "duke_watch", "look_off": Vector3(0, 0.5, 0), "hud": true},
+			{"name": "hens", "at": "coop_gate", "look_at": "coop_in", "look_off": Vector3(1.0, 0.3, -2.0)},
+			{"name": "cattle", "at": "paddock_gate", "look_at": "paddock", "look_off": Vector3(4.5, 1.0, -4.0)},
+			{"name": "walt_walks", "at": "duke_watch", "off": Vector3(3, 0, 3), "look_at": "barn_yard", "look_off": Vector3(0, 1.2, 0), "wait": 14.0},
+			{"name": "glint", "at": "clothesline", "look": Vector3(-24.9, 2.3, -43.1), "setup": "call:_stand:corn_glint", "frames": 30},
+		],
+	},
+	"story_june": {
+		"scene": "res://scenes/world.tscn", "beat": "a1_june",
+		"shots": [
+			{"name": "walt_kitchen", "pos": Vector3(1.4, 0.55, -1.6), "look": Vector3(4.9, 1.6, -0.6)},
+			{"name": "june_hall", "pos": Vector3(4.9, 0.55, 3.6), "look": Vector3(2.4, 1.25, 2.9)},
+			{"name": "ruth_sink", "pos": Vector3(1.0, 0.55, -1.2), "look": Vector3(2.6, 1.5, -3.3)},
+		],
+	},
+	"story_blackout": {
+		"scene": "res://scenes/world.tscn", "beat": "a2_flashlight",
+		"shots": [
+			{"name": "kitchen_candle", "pos": Vector3(0.6, 0.55, -0.4), "look": Vector3(3.6, 1.3, -2.4), "wait": 3.0, "hud": true},
+			{"name": "from_hall", "pos": Vector3(5.3, 0.55, 2.4), "look": Vector3(2.6, 1.2, -1.6)},
+			{"name": "phone", "pos": Vector3(2.6, 0.55, 0.3), "look": Vector3(2.6, 1.0, 0.3), "setup": "call:_show_phone", "wait": 1.0},
+		],
+	},
+	"story_barn": {
+		"scene": "res://scenes/world.tscn", "beat": "a2_barn",
+		"shots": [
+			{"name": "aisle", "at": "barn_door_in", "look_at": "barn_aisle", "look_off": Vector3(0, 0.6, 0), "wait": 2.0, "hud": true},
+			{"name": "lantern", "at": "barn_aisle", "off": Vector3(-1.4, 0, 3.4), "look_at": "barn_lantern", "look_off": Vector3(-0.4, 0.2, -0.4)},
+			{"name": "stalls", "at": "barn_aisle", "off": Vector3(0.8, 0, -1.5), "look_at": "barn_stall_mid", "look_off": Vector3(0, 0.9, 0)},
+		],
+	},
+	"story_loft": {
+		"scene": "res://scenes/world.tscn", "beat": "a2_loft",
+		"shots": [
+			{"name": "roost", "at": "barn_roost", "off": Vector3(0.6, 0, -1.6), "look_at": "barn_roost", "look_off": Vector3(-1.0, 0.2, 0.9), "wait": 2.0, "hud": true},
+			{"name": "hide_spot", "at": "barn_roost", "off": Vector3(0.4, 0, -0.6), "look_at": "barn_roost", "look_off": Vector3(1.0, 0.5, -3.0)},
+			{"name": "rafters_shut", "at": "barn_roost", "look_at": "barn_perch", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "rafters_open", "at": "barn_roost", "look_at": "barn_perch", "look_off": Vector3(0, 1.0, 0), "setup": "call:_scare_rafters", "frames": 3},
+		],
+	},
+	"story_siege": {
+		"scene": "res://scenes/world.tscn", "beat": "a3_breaker",
+		"shots": [
+			{"name": "surge_hall", "pos": Vector3(5.3, 0.55, 3.7), "look": Vector3(0.5, 1.5, 3.0), "wait": 2.0, "hud": true},
+			{"name": "surge_outside", "pos": Vector3(3.0, 0.05, 17.0), "look": Vector3(0.0, 3.6, 4.5)},
+			{"name": "barricade", "pos": Vector3(0.6, 3.55, 1.6), "look": Vector3(-1.2, 4.5, 1.55)},
+			{"name": "window_scare", "at": "kitchen_window_view", "off": Vector3(-1.6, 0, 0.3), "look": Vector3(6.0, 2.05, -1.8), "setup": "call:_scare_window", "frames": 4},
+		],
+	},
+	"story_dawn": {
+		"scene": "res://scenes/world.tscn", "beat": "a3_exit",
+		"shots": [
+			{"name": "bedroom", "pos": Vector3(-1.9, 3.55, 0.3), "look": Vector3(-4.0, 4.4, 2.3), "wait": 2.0, "hud": true},
+			{"name": "following", "pos": Vector3(0.3, 3.55, 1.6), "look": Vector3(-2.6, 4.6, 1.6), "wait": 5.0},
+		],
+	},
+	"story_shed": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_shed",
+		"shots": [
+			{"name": "ridge", "pos": Vector3(-17.0, 0.05, 7.0), "ground": true, "look": Vector3(-5.3, 9.0, 0.0), "wait": 2.0, "hud": true},
+			{"name": "walt", "at": "shed_in", "look_at": "shed_walt", "look_off": Vector3(0.3, 0.5, 0.3)},
+			{"name": "walt_close", "at": "shed_walt", "off": Vector3(2.4, 0, 1.6), "look_at": "shed_walt", "look_off": Vector3(0, 0.5, 0)},
+		],
+	},
+	"story_lane": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_drive",
+		"shots": [
+			{"name": "family", "at": "shed_front", "off": Vector3(3.0, 0, 3.5), "look_at": "shed_front", "look_off": Vector3(-1.8, 1.0, 1.2), "wait": 2.0, "hud": true},
+			{"name": "pass", "at": "drive_120", "look_at": "drive_120", "look_off": Vector3(-17.0, 2.2, 6.0), "setup": "call:_pass:1", "wait": 6.5},
+		],
+	},
+	"story_gate": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_gate",
+		"shots": [
+			{"name": "gate", "at": "gate_in", "off": Vector3(0.8, 0, -3.0), "look_at": "gate_out", "look_off": Vector3(0, 1.0, 0), "wait": 2.0, "hud": true},
+			{"name": "family", "at": "gate_in", "off": Vector3(1.5, 0, -1.0), "look_at": "gate_in", "look_off": Vector3(-1.2, 1.1, -8.0)},
+		],
+	},
+	"story_ending": {
+		"scene": "res://scenes/world.tscn", "beat": "ending", "flags": {"has_walt_keys": true, "breaker_secs": 30.0},
+		"shots": [
+			{"name": "narration", "wait": 13.0, "hud": true},
+			{"name": "card", "wait": 26.0, "hud": true},
+		],
+	},
 }

@@ -5,6 +5,7 @@ extends Node
 ##   --autoplay=farm               walk-through of the exterior (barn, shed, lane, fences, bounds)
 ##   --autoplay=ai                 the Mothman and the director keep their promises
 ##   --autoplay=best|partial|worst scripted critical path to that ending
+##   --autoplay=beats              every checkpoint cold, failure + reload, the lane going wrong
 ##   --autoplay=all                all three endings back to back
 
 var failures: Array[String] = []
@@ -18,9 +19,14 @@ func _ready() -> void:
 		add_child(t)
 		await t.call("run", self)
 	else:
-		var t2: Node = load("res://tools/autoplay_story.gd").new()
+		var scr: GDScript = load("res://tools/autoplay_story.gd")
+		if scr == null or not scr.can_instantiate():
+			print("[autoplay] FAILED: tools/autoplay_story.gd does not load")
+			Game.quit(1)
+			return
+		var t2: Node = scr.new()
 		add_child(t2)
-		var list := ["best", "partial", "worst"] if mode in ["all", "1"] else [mode]
+		var list := ["best", "partial", "worst", "beats"] if mode in ["all", "1"] else [mode]
 		for ending in list:
 			await t2.call("run", self, ending)
 	print("[autoplay] checks=%d failures=%d" % [checks, failures.size()])

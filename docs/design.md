@@ -61,58 +61,74 @@ Late October, present day. Calder County, West Virginia (fictional). Weak cell s
 | **Duke** | | Farm dog. Knows before anyone. |
 
 ### Beat sheet (beat IDs are checkpoint IDs)
+Every beat is a checkpoint and can be loaded cold (`--beat=<id>`); the world state for
+each one is data in `Story.STATE`.
 
 **Act 1 — Ordinary Evening (~6 min)**
 | Beat | What happens | Teaches |
 |---|---|---|
-| `a1_dinner` | Title card. Kitchen table, dinner talk. Ruth hands out chores. | look |
-| `a1_chickens` | Take the feed scoop from the porch bin, feed the hens. They are restless. | move, interact |
-| `a1_wash` | Bring in four items from the clothesline. Duke stares at the tree line. A red glint at the corn's edge. | pickups |
-| `a1_barn_light` | Barn yard-light is out: flip the switch inside the barn. Cattle uneasy. Walt dismisses the glint. Lights flicker. | switches, sprint |
-| `a1_june` | Back inside. June says there was a man at her window. Go up, look out: something tall by the well — then nothing. Walt: "It's a crane. Or an owl." | stairs, doors |
+| `a1_dinner` | Two title cards. Eli is seated at the kitchen table; narration over dinner talk, the radio murmurs a weather item, Ruth hands out chores, a text arrives. | look, subtitles |
+| `a1_chickens` | Take the feed scoop from the porch bin, feed the hens. They are restless. Walt walks out to the barn ahead of you. | move, interact, sprint |
+| `a1_wash` | Bring in the wash (four pieces) from the clothesline. Duke whines at the tree line. A red glint at the corn's edge, gone when you walk toward it. | pickups |
+| `a1_barn_light` | The barn yard-light is out: flip the switch inside the barn. Cattle uneasy. Walt dismisses the glint. The lights flicker. | switches, phone |
+| `a1_june` | Back inside. June: "There was a man at my window." Go up and look out of her window: something tall by the well, then nothing. Walt: a crane, or an owl. | stairs, doors, crouch |
 
 **Act 2 — First Contact (~8 min)**
 | Beat | What happens |
 |---|---|
-| `a2_power` | Power cuts. Landline is dead (try it). Cell flickers 0–1 bar; a text half-sends. Walt takes a lantern to check the cattle. Twenty minutes pass. |
-| `a2_flashlight` | Ruth: take the flashlight from the kitchen drawer, go find your father. |
-| `a2_to_barn` | Walk to the barn in the dark. Silhouette crosses the moon. |
-| `a2_barn` | Barn: stall gates open, cattle gone. Walt's lantern on its side, his handheld radio (required), his key ring (optional, in the far stall). In the hayloft: a roost facing June's window — claw gouges, shed down, small things taken from the farm arranged in a row. **Jump scare 1:** the shape in the rafters unfolds. Hide behind the bales while it prowls; hold your breath. It leaves through the loft door. |
-| `a2_return` | Get back to the house. Ruth lets Eli in. Ruth and June barricade in the parents' bedroom. |
+| `a2_power` | The power cuts. The landline is dead (try it). A text fails to send. Walt takes the lantern to check the cattle. Card: TWENTY MINUTES LATER. |
+| `a2_flashlight` | A candle on the kitchen table. Ruth: the flashlight is in the junk drawer; go find your father. |
+| `a2_to_barn` | Walk to the barn in the dark. A silhouette crosses the moon. |
+| `a2_barn` | Stall gates open, cattle gone. Walt's lantern on its side, his handheld radio (required), his key ring (optional, far stall). |
+| `a2_loft` | The hayloft: a roost — claw gouges, shed down, small things taken from the farm laid in a row. The shape folded in the rafters has been there the whole time, eyes shut. **Jump scare 1:** it opens them and unfolds. Get down behind the bales and hold your breath while it prowls the loft; it leaves by the hay door. |
+| `a2_return` | Back to the house. Ruth lets Eli in and bolts the door; lock the back door; Ruth and June barricade themselves in the parents' bedroom. |
 
 **Act 3 — Siege (~10 min)**
 | Beat | What happens |
 |---|---|
-| `a3_surge` | The power comes back by itself — every light and the TV blaze on. Wing thuds on the roof; a wingspan shadow crosses the living-room window. Ruth through the door: "It's the lights. Eli, it wants the lights." |
-| `a3_breaker` | Get to the cellar and throw the main breaker. Optional: Walt's shotgun over the mantel (loud, useless — false comfort). **Jump scare 2:** as Eli comes up from the cellar it hits the kitchen window. Then glass upstairs: it is inside. |
-| `a3_dark` | Cross the dark house to the bedroom using the radio's static as a proximity warning. Hiding spots: under-stair closet, under beds, wardrobe. |
-| `a3_walt` | Walt on the radio: alive, leg hurt, in the machine shed, truck won't turn over. Plan: out through the cellar bulkhead, meet at the shed, walk to the county road. |
-| `a3_exit` | Lead Ruth and June down and out through the bulkhead while it is in the attic. |
+| `a3_surge` | The power comes back by itself: every light and the TV blaze on. Wing thuds on the roof; a wingspan shadow crosses the living-room window. Ruth through the door: "It's the lights." |
+| `a3_breaker` | Get to the cellar and throw the main breaker. Optional: Walt's shotgun over the mantel (loud, useless, false comfort). **Jump scare 2:** coming back up through the kitchen, it is at the window. Then glass upstairs: it is inside. |
+| `a3_dark` | Cross the dark house to the bedroom with the radio's static as the only warning. Hiding places: under-stair closet, beds, wardrobe. Knock twice. |
+| `a3_walt` | Walt on the radio: alive, leg hurt, in the machine shed, truck won't turn over. Sit out the night behind the barricade. Card: 5:52 AM. |
+| `a3_exit` | It is walking the attic. Lead Ruth and June down and out through the cellar bulkhead before it comes down (about 85 s). |
 
 **Act 4 — The Road (~6 min)**
 | Beat | What happens |
 |---|---|
-| `a4_shed` | Machine shed. Walt. The pickup is dead (try it). |
-| `a4_drive` | 400 m of gravel through fog. Eyeshine pacing the family in the field. When static spikes: light off, stop, wait. Running ahead leaves the family behind. |
-| `a4_gate` | The stock gate at the county road is chained. With Walt's keys: it opens. Without: over the top — Walt can't climb. |
-| `a4_reveal` | From the road, looking back in first gray light: it stands on the last power pole up the lane, wings open against the gray — the only clear look, a few seconds, ~120 m away — then it is gone. |
-| `ending` | Ending narration + card. |
+| `a4_shed` | It comes out onto the roof ridge and watches them cross the yard. Walt on the shed floor with Duke. The pickup is dead (trying it is optional, and loud). Help him up. |
+| `a4_drive` | 400 m of gravel through fog at Walt's limp. Twice, eyeshine paces the family out in the field and drifts in: light off, stand still, it goes on by. After a careless night it does not go on by (see Endings). Running ahead leaves the family behind. |
+| `a4_gate` | The stock gate at the county road is chained. With Walt's keys it opens. Without: over the top — Walt can't climb, Ruth won't leave him, June goes with Eli. |
+| `a4_reveal` | From the road, looking back in the first gray light: it stands on the last power pole up the lane, wings open against the sky — the only clear look, a few seconds, ~120 m away — then it is gone. |
+| `ending` | Ending narration over black, then a closing card. |
 
 ### Endings
-Tracked flags (all visible in the debug overlay, `F3`):
+Tracked in `Game.flags` (all visible in the debug overlay, `F3`); the rule itself is
+`Story.decide_ending()`, a pure function that the test harness checks as a table.
 - `has_walt_keys` — picked up Walt's key ring in the barn.
-- `fired_shotgun` — fired at any point (also counts as loud).
-- `loud_events` — count of loud noises (≥ 14 m radius) during Acts 3–4.
-- `lights_score` — the breaker was thrown within 150 s of the surge **and** no house light
-  or flashlight drew a Hunt afterwards.
-- `abandoned_family` — in Act 4, more than 35 m from the family for 25 s cumulative, or
-  reaching the gate alone.
+- `fired_shotgun` — fired at any point.
+- `loud_events` — bursts of loud noise in Acts 3–4: anything heard 9 m away or more
+  (sprinting, slammed doors, the truck, the gun), counted at most once every 6 s. The
+  breaker's own clunk does not count.
+- `breaker_secs` — seconds from "throw the breaker" to the house going dark.
+- `light_hunts` — hunts that started on a house light or the flashlight after that.
+- `abandoned_family` — on the lane, more than 35 m from Walt for 25 s in total, or
+  reaching the gate that far ahead.
+- *lights were kept off* = `breaker_secs` ≤ 150 and `light_hunts` ≤ 1.
 
-| Ending | Rule | Who lives | Narrator |
+| Ending | Rule | Who is at the road | Narrator |
 |---|---|---|---|
-| **Worst** — *Eli alone* | `abandoned_family`, or (`fired_shotgun` and not `lights_score`) | Eli | flat, clipped, unforgiving of himself |
-| **Best** — *dawn* | `has_walt_keys` and `lights_score` and not `fired_shotgun` and `loud_events` ≤ 3 and not `abandoned_family` | all four + Duke | steady, almost warm |
+| **Worst** — *Eli alone* | `abandoned_family`, or (`fired_shotgun` and lights not kept off) | Eli | flat, clipped, unforgiving of himself |
+| **Best** — *dawn* | `has_walt_keys` and lights kept off and not `fired_shotgun` and `loud_events` ≤ 6 | all four and Duke | steady, almost warm |
 | **Partial** — *two of us* | everything else | Eli and June | grieving, careful |
+
+How the partial ending comes about depends on what went wrong, so the last line of the
+narration changes with it:
+- no keys, otherwise careful: the family reaches the gate together; Walt cannot climb it,
+  Ruth stays with him, June goes over with Eli (`stayed_at_gate`).
+- a careless night (too loud, lights left on, or the gun): the thing does not pass by on
+  the lane. At the second pass Walt and Ruth send the children on and turn back to draw
+  it off (`lane_lost`). With the gun fired and the lights left on this is the worst
+  ending instead: June does not reach the road either, and that is only ever told.
 
 Nothing is shown. Loss is conveyed by who is standing at the road and by narration.
 
@@ -264,7 +280,7 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Godot version | 4.7.2 stable (latest stable at project start). |
 | Repo layout | Godot project at repo root. The unrelated existing `us-military-brief/` folder is left untouched apart from an empty `.gdignore` so Godot skips it. |
 | County / place names | Fictional: Calder County, Harlan Road, County Road 9. No real towns or stations. |
-| Date | Saturday, October 26. Dinner 7:40 pm; dawn 7:18 am (the night is compressed by narration). |
+| Date | A Thursday in late October, no year. Dinner 7:40 pm; the power fails 8:11; the long wait behind the barricade is a card ("5:52 AM"); first gray light on the lane about 6:45. |
 | Why the breaker matters if the power is out | The grid drops in Act 2 and comes back by itself in Act 3 with every light on. Killing the main breaker is the fix. |
 | Walt's fate | Alive but hurt; hides in the machine shed. His keys open the chained stock gate at the road — that is what "saving Walt's keys" buys. |
 | Barricade room | Parents' bedroom, upstairs. |
@@ -293,7 +309,7 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Borders | Tree lines north and west, the creek east (you can wade in, not across), a fence south; the lane is fenced both sides to the county road, which is boxed 40 m either way by fog and an unseen wall. All borders are plain collision behind something visible. |
 | Pond | Wadeable shallows only; an unseen lip stops you about 4 m from the bank. The jetty stops short of it. |
 | Barn layout | Main doors (south) stand a body-width ajar and do not move; man door on the west side; the north aisle door stands open onto the paddock (the Mothman's way in and out, and the player's second exit). Loft by an east-side stair. The hay door over the main doors cannot be reached: the loft is cut away behind it. The roost is the loft's south-west corner. |
-| Stock gate | Chained. Walt's keys unlock it; without them the story offers "climb over" (slower, noisy). |
+| Stock gate | Chained. Walt's keys unlock it; without them Eli and June climb over (a short fade) and Walt and Ruth stay. |
 | Vegetation | Crossed alpha-tested cards in chunked MultiMeshes with wind sway (corn, stubble, grass tufts, reeds, trees), distance-culled. Trees are silhouettes first: they are only ever seen at night. |
 | Final reveal distance | The silo is ~450 m from the county road, too far (and too fogged) to read. The reveal is staged from the road looking back up the lane at the last power pole (~120 m), against the first gray light; the silo keeps its role for mid-game sightings from the yard. Set in M5. |
 | Mothman movement | Kinematic along a hand-authored waypoint graph, not physics or a navmesh: deterministic, cheap, testable, and it can never get stuck on furniture. It chases in a straight line only while the floor between is clear (a low ray), otherwise along the graph. Outdoors it may pass through a fence or a hedge card; it is flying or half-flying there. |
@@ -305,3 +321,22 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Lights as bait | The director sends it to the strongest lit lamp wherever that is; the TV counts slightly more than a bulb. Leaving the barn light on draws it there. |
 | June's "man at the window" | A perch in the back yard under her (first-floor) window; the kitchen jump scare uses a perch outside the kitchen's east window. |
 | Recorded sounds | CC0 recordings in `assets/audio_ext/` override procedural sounds of the same id. They were chosen by description and length, not by ear (no audio device here): listed in `docs/placeholders.md` as "audition before release". |
+| Act 1 is safe | The director is off until the barn. Everything seen in Act 1 (glint at the corn, figure by the well) is a scripted stand that vanishes when the player comes within 9–24 m of it, so the evening can be played at any pace and nothing can go wrong in it. |
+| Walt in Act 1 | He walks out to the barn while Eli does the hens and the wash, so he is found there, not teleported. Ruth and June are placed on their marks when Eli comes back in. |
+| Time skips | Two cards do the work of the hours the game does not play: "TWENTY MINUTES LATER" (Walt has not come back) and "5:52 AM" (the night behind the barricade). |
+| Blackout candle | Ruth lights a candle on the kitchen table when the power fails, so the first minute without a flashlight is readable. It is a flame, not an electric light: it is not registered with `Power` and the Mothman ignores it. It is gone by morning. |
+| Loft hiding place | One, behind the bale wall on the loft floor, 3 m from where the thing stops to look the loft over. It always listens there once; ten seconds of held breath is enough with a second or two to spare. |
+| The rafters | The folded shape is in the rafters from the moment the player enters the barn, eyes shut and unlit. Jump scare 1 is the eyes opening, not something arriving. |
+| Jump scare 2 | Fires once, when the player comes up from the cellar into the kitchen after throwing the breaker. A player who leaves by the bulkhead instead never sees it; the glass upstairs still breaks. |
+| Leaving the house | While it walks the attic (85 s) the stairs, the hall and the cellar are safe at walking pace. After that the director takes the house back and the same route has to be done the hard way. |
+| The truck | Trying the pickup is optional. It is the loudest thing on the farm after the gun and counts as a loud event. |
+| Walt's pace | 2.2 m/s at best, × 0.62 with the limp (about 1.4 m/s): the lane takes four to five minutes if the family is kept together. The player walks at 3.0, so staying together is a choice the whole way. |
+| Lane passes | Two, at 118 m and 236 m. Each: eyes 34 m out in the field, Walt says to stop, 4.5 s to get the light off and stand still while it drifts in to 17 m, then it listens for 7 s. More than 1.5 s of light or movement in that time and it hunts; otherwise it falls back into the fog. |
+| Loud | Noise that carries 9 m or more, once per 6 s. Best ending tolerates 6 such bursts across Acts 3–4: a few sprints, not a habit. |
+| Lights kept off | The breaker thrown within 150 s of being told, and at most one hunt drawn by a lamp or the flashlight afterwards. |
+| Leaving them behind | 35 m from Walt for 25 s in total on the lane. A narration line marks it after 8 s, while there is still time to turn round. |
+| Family bodies | No collision, no noise, no line of sight for the Mothman: it hunts the player. They follow along the same waypoint graph it uses and open doors as they come to them. |
+| Sitting | The character pack has no seated animation; `FamilyMember` bends the hips, knees and elbows of a held idle frame instead (`BENDS`), so "sit" and "floor" work on any body with the same bone names. |
+| Checkpoints | Loading one reloads the whole world scene and applies that beat's state stamp; flags and inventory are snapshotted at each save and restored on failure (the count of failures is kept). |
+| Failure | Cut to black, a short narrator fragment ("I don't remember the next part."), reload of the current beat. The fragment is different if Eli was caught with the flashlight on or inside a hiding place, which is the only hint the game gives. |
+| Objective hints | The first time an objective needs a control it has not asked for before, the key is shown under it ("[F] flashlight"). Nothing else is ever prompted. |

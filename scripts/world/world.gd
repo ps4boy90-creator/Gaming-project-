@@ -53,10 +53,32 @@ func _ready() -> void:
 			director.set_mode(Director.Mode.SIEGE, 12.0)
 		"ambient":
 			director.set_mode(Director.Mode.AMBIENT, 8.0)
+	if _wants_story():
+		start_story()
 	Hud.set_gameplay(true)
 	Hud.debug_provider = _debug_text
 	Settings.changed.connect(_apply_quality)
 	_apply_quality()
+
+
+## The story runs in the game itself and in the story autoplay modes. The sandbox
+## (`--moth=`), the screenshot sets and the systems/house/farm/ai tests get the bare farm.
+func _wants_story() -> bool:
+	if Game.args.has("moth") or Game.args.has("nostory"):
+		return false
+	match Game.tool_mode:
+		"shots", "perf":
+			return Game.args.has("beat")
+		"autoplay":
+			return not (String(Game.args.get("autoplay", "")) in ["systems", "house", "farm", "ai"])
+	return true
+
+
+## Start the story at `beat` ("" = the saved checkpoint, `--beat=`, or the beginning).
+func start_story(beat := "") -> void:
+	if beat != "":
+		Game.checkpoint = beat
+	add_child(Story.new())
 
 
 func _process(delta: float) -> void:
@@ -196,15 +218,19 @@ func set_dawn(t: float) -> void:
 	moon.light_energy = lerpf(MOON_NIGHT, 0.06, t)
 
 
+func _tv_refresh(_x: Variant = null) -> void:
+	var tv: Dictionary = house["tv"]
+	var lit := (tv["light"] as ElectricLight).is_lit()
+	((tv["screen"] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("on", 1.0 if lit else 0.0)
+
+
 func _wire_house() -> void:
 	var tv: Dictionary = house["tv"]
 	var tv_light: ElectricLight = tv["light"]
-	var screen: MeshInstance3D = tv["screen"]
-	var upd := func(_x: Variant = null) -> void:
-		(screen.material_override as ShaderMaterial).set_shader_parameter("on", 1.0 if tv_light.is_lit() else 0.0)
-	Power.power_changed.connect(upd)
-	Power.light_toggled.connect(upd)
-	upd.call()
+	# (methods, not lambdas: a connection to an autoload has to die with this scene)
+	Power.power_changed.connect(_tv_refresh)
+	Power.light_toggled.connect(_tv_refresh)
+	_tv_refresh()
 	var tv_use: Interactable = house["use"]["tv"]
 	tv_use.prompt_fn = func() -> String:
 		if not Power.has_power():
@@ -268,6 +294,19 @@ func debug_setup(what: String) -> void:
 			mothman.face_player = true
 			if graph.has(where):
 				mothman.node_at = where
+			continue
+		if part.begins_with("story:"):
+			# story:<beat> — load that checkpoint cold
+			start_story(String(part.split(":")[1]))
+			continue
+		if part.begins_with("call:"):
+			# call:<method>[:arg] — fire one of the story's set pieces
+			var cb := part.split(":")
+			if Game.story != null:
+				if cb.size() > 2:
+					Game.story.call(String(cb[1]), int(cb[2]) if String(cb[2]).is_valid_int() else String(cb[2]))
+				else:
+					Game.story.call(String(cb[1]))
 			continue
 		if part.begins_with("mothgo:"):
 			# mothgo:<node> — walk it there from wherever "moth:" put it

@@ -20,6 +20,7 @@ func _ready() -> void:
 				Game.set_flag(f, spec["flags"][f])
 		if spec.has("beat"):
 			Game.args["beat"] = spec["beat"]
+			Game.checkpoint = String(spec["beat"])
 		get_tree().change_scene_to_file(String(spec["scene"]))
 		for i in 6:
 			await get_tree().process_frame
@@ -58,12 +59,17 @@ func _take(set_name: String, shot: Dictionary) -> void:
 		elif shot.has("look_at"):
 			var tgt: Vector3 = (w.call("point", String(shot["look_at"])) as Vector3) + (shot.get("look_off", Vector3(0, 1.2, 0)) as Vector3)
 			await p.call("look_at_point", tgt, 0.0)
+	elif p != null and shot.has("look"):
+		await p.call("look_at_point", shot["look"], 0.0)
+	if shot.has("wait"):
+		await get_tree().create_timer(float(shot["wait"])).timeout
 	if String(shot.get("setup_hud", "")) == "settings":
 		Hud.open_settings()
 	if shot.has("fov") and p != null:
 		(p.get("cam") as Camera3D).fov = float(shot["fov"])
-	Hud.set_prompt("")
-	Hud.set_objective("")
+	if not bool(shot.get("hud", false)):
+		Hud.set_prompt("")
+		Hud.set_objective("")
 	for i in int(shot.get("frames", SETTLE)):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

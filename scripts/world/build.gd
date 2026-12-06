@@ -188,6 +188,18 @@ static func add_box_shape(body: CollisionObject3D, center: Vector3, size: Vector
 
 
 ## Free-standing movable mesh box (local triplanar) parented anywhere.
+## Drop a model's per-surface override materials before it is freed. A mesh instance that
+## is thrown away while it still has something to tell the renderer would otherwise point
+## at materials that died a moment before it (an error under the headless renderer).
+static func drop_overrides(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		for i in mi.get_surface_override_material_count():
+			mi.set_surface_override_material(i, null)
+	for c in n.get_children():
+		drop_overrides(c)
+
+
 static func loose_box(parent: Node3D, center: Vector3, size: Vector3, material: Material,
 		rot_deg := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

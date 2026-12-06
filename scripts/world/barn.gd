@@ -33,7 +33,7 @@ const POINTS := {
 	"barn_stairs_top": Vector3(5.35, LOFT, -4.8),
 	"barn_loft": Vector3(0.0, LOFT, -5.2),
 	"barn_loft_west": Vector3(-4.0, LOFT, 0.0),
-	"barn_roost": Vector3(-3.6, LOFT, 6.2),
+	"barn_roost": Vector3(-3.4, LOFT, 7.2),
 	"barn_perch": Vector3(0.0, EAVE + 0.02, -4.5),
 	"barn_loft_door": Vector3(0.0, LOFT + 0.5, 9.4),
 	"barn_lantern": Vector3(0.5, FLOOR, 2.2),
@@ -281,7 +281,16 @@ static func build(parent: Node3D, origin: Vector3, R: Dictionary) -> Kit:
 	R["hides"]["loft_bales"] = hl
 	for hp in [[3.4, -1.5, 0.9], [-3.2, 1.2, 0.7], [0.4, -6.2, 0.6], [3.3, 7.4, 0.8]]:
 		k.sphere(Vector3(float(hp[0]), LOFT + 0.05, float(hp[1])), float(hp[2]), hay, Vector3(1.3, 0.28, 1.0))
+	# a low wall of bales by the rail, beside the roost: the one place to get out of sight
+	# at this end of the loft (the slot between the bales and the rail)
+	bales(k, Vector3(-3.0, LOFT, 3.3), 1, 3, 2, false, 27)
+	var hr := HideSpot.make(k.root, Vector3(-2.2, LOFT, 4.25), 0.0, Vector3(0.6, 1.2, 1.9), "loft_roost", "Get down behind the bales")
+	hr.cam_local = Vector3(0, 1.14, 0)
+	hr.cam_yaw_deg = 90.0
+	hr.exit_local = Vector3(0, 0, 1.45)
+	R["hides"]["loft_roost"] = hr
 	_roost(k, R)
+	_walt_things(k, R)
 
 	# --- lights ---------------------------------------------------------------------
 	var la := Props.ceiling_light(k.root, Vector3(0, LOFT - 0.16, -1.6), "barn_a", 2.6, 10.0, true, Build.TUNGSTEN_DIM, 0.25, "barn")
@@ -326,6 +335,58 @@ static func build(parent: Node3D, origin: Vector3, R: Dictionary) -> Kit:
 
 ## The thing's roost in the south-west corner of the loft: a matted hollow of hay, gouged
 ## boards, shed down, and a neat row of small things taken from the farm.
+## What Walt dropped (Act 2). Hidden until the story puts them out.
+static func _walt_things(k: Kit, R: Dictionary) -> void:
+	var lp: Vector3 = POINTS["barn_lantern"]
+	var lantern := Node3D.new()
+	lantern.name = "WaltLantern"
+	lantern.position = lp + Vector3(0, 0.09, 0)
+	lantern.rotation_degrees = Vector3(0, 35, 90)
+	k.root.add_child(lantern)
+	var red := Build.flat(Color(0.5, 0.1, 0.08), 0.5, 0.4)
+	Build.loose_box(lantern, Vector3(0, -0.13, 0), Vector3(0.15, 0.05, 0.15), red)
+	Build.loose_box(lantern, Vector3(0, 0.13, 0), Vector3(0.13, 0.04, 0.13), red)
+	var globe := MeshInstance3D.new()
+	globe.mesh = Build.cyl_mesh(0.055, 0.2, 10)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1.0, 0.85, 0.6)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.7, 0.35)
+	gm.emission_energy_multiplier = 2.2
+	globe.material_override = gm
+	lantern.add_child(globe)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.72, 0.42)
+	glow.light_energy = 0.7
+	glow.omni_range = 5.5
+	glow.omni_attenuation = 1.4
+	glow.shadow_enabled = true
+	glow.position = Vector3(0.1, 0, 0)
+	lantern.add_child(glow)
+	lantern.visible = false
+	R["walt_lantern"] = lantern
+	var radio := Pickup.make(k.root, (POINTS["barn_radio"] as Vector3) + Vector3(0, 0.05, 0), "radio", "Take Dad's radio", Vector3(0.3, 0.2, 0.3))
+	radio.name = "Pickup_walt_radio"
+	radio.sfx = "radio_squelch"
+	var dark := Build.flat(Color(0.06, 0.06, 0.065), 0.5)
+	Build.loose_box(radio, Vector3.ZERO, Vector3(0.065, 0.04, 0.15), dark, Vector3(0, 25, 0))
+	Build.loose_box(radio, Vector3(0.05, 0.0, -0.11), Vector3(0.012, 0.012, 0.1), dark, Vector3(0, 25, 0))
+	Build.loose_box(radio, Vector3(-0.012, 0.022, 0.03), Vector3(0.03, 0.004, 0.03), Build.flat(Color(0.25, 0.4, 0.3), 0.3), Vector3(0, 25, 0))
+	radio.enabled = false
+	radio.visible = false
+	R["pickups"]["walt_radio"] = radio
+	var keys := Pickup.make(k.root, (POINTS["barn_keys"] as Vector3) + Vector3(0, 0.03, 0), "walt_keys", "Take the keys", Vector3(0.3, 0.16, 0.3))
+	keys.sfx = "pickup_keys"
+	var brass := Build.flat(Color(0.62, 0.5, 0.24), 0.35, 0.8)
+	Build.loose_box(keys, Vector3(0, 0, 0), Vector3(0.05, 0.006, 0.05), Build.flat(Color(0.5, 0.5, 0.52), 0.3, 0.9), Vector3(0, 20, 0))
+	Build.loose_box(keys, Vector3(0.05, 0, 0.02), Vector3(0.06, 0.005, 0.02), brass, Vector3(0, 40, 0))
+	Build.loose_box(keys, Vector3(0.03, 0, -0.045), Vector3(0.055, 0.005, 0.018), brass, Vector3(0, -30, 0))
+	Build.loose_box(keys, Vector3(-0.04, 0.004, 0.035), Vector3(0.04, 0.012, 0.025), Build.flat(Color(0.45, 0.1, 0.08), 0.6), Vector3(0, 70, 0))
+	keys.enabled = false
+	keys.visible = false
+	R["pickups"]["walt_keys"] = keys
+
+
 static func _roost(k: Kit, R: Dictionary) -> void:
 	var dark_hay := Build.mat("hay", Color(0.7, 0.6, 0.42), 0.9)
 	k.sphere(Vector3(-4.4, LOFT + 0.02, 7.0), 1.15, dark_hay, Vector3(1.0, 0.16, 0.9))

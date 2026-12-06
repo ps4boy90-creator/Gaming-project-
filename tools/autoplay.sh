@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Scripted critical-path run. Usage: tools/autoplay.sh [systems|house|farm|ai|best|partial|worst|all]
+# Scripted critical-path run. Usage: tools/autoplay.sh [systems|house|farm|ai|best|partial|worst|beats|all]
+# best/partial/worst play the whole night to that ending; beats loads every checkpoint cold
+# and checks the ending rule, failure/reload and the lane-loss variants; all = those four.
 source "$(dirname "$0")/common.sh"
 MODE="${1:-all}"
 LOG="$ROOT/build/logs/autoplay_$MODE.log"

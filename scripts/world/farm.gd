@@ -325,6 +325,11 @@ static func _shed(root: Node3D, R: Dictionary) -> void:
 	k.box(Vector3(4.4, hf - 0.12, 0), Vector3(0.18, 0.24, 14.0), beam, false)
 	for px in [-3.0, 0.0, 3.0]:
 		k.box(Vector3(px, hb + 0.2 + (px + 4.5) * (hf - hb) / 9.0, 0), Vector3(0.08, 0.12, 14.0), beam, false)
+	# what little sky comes in through the open east side (the roof shades the moon, and
+	# flat ambient alone leaves the bays unreadable)
+	for sz in [-3.6, 3.6]:
+		var spill := Build.omni(k.root, Vector3(1.2, 2.5, sz), Color(0.5, 0.62, 0.74), 0.5, 8.0)
+		spill.light_specular = 0.0
 	# vehicles: pickup in the south bay, tractor in the middle one, both nose-out (east)
 	var truck := _model(k.root, "pickup.glb", Vector3(0.2, 0.0, 4.6), 90.0, Vector3(1.0, 1.0, 1.28))
 	if truck != null:

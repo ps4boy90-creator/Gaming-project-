@@ -128,9 +128,13 @@ func _ready() -> void:
 	_heart = Sfx.loop("amb_heartbeat_loop", -60.0, "SFX", self)
 	_static = Sfx.loop("amb_radio_static_loop", -60.0, "Radio", self)
 	_whine = Sfx.loop("amb_radio_whine_loop", -60.0, "Radio", self)
-	Settings.changed.connect(func() -> void: cam.fov = float(Settings.get_v("fov")))
+	Settings.changed.connect(_on_settings_changed)
 	Game.player = self
 	_last_safe = global_position
+
+
+func _on_settings_changed() -> void:
+	cam.fov = float(Settings.get_v("fov"))
 
 
 func _exit_tree() -> void:

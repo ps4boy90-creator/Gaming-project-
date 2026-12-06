@@ -39,6 +39,8 @@ var body: MothmanBody
 var rng := RandomNumberGenerator.new()
 ## While under story control: keep turning to face the player.
 var face_player := false
+## Story control: 0 shuts its eyes (no shine at all), 1 is normal. Reset by place()/vanish().
+var eyes := 1.0
 ## Chance that, having looked a room over, it walks up to a hiding place there and listens.
 var sniff_chance := 0.65
 
@@ -170,6 +172,7 @@ func vanish() -> void:
 	_stim = {}
 	sees_player = false
 	_see_acc = 0.0
+	eyes = 1.0
 	_set_state(S.ABSENT)
 	_set_present(false)
 
@@ -186,6 +189,7 @@ func place(pos: Vector3, yaw_deg := 0.0, wings_open := 0.0) -> void:
 	body.set_open(wings_open, true)
 	body.flap = 0.0
 	face_player = false
+	eyes = 1.0
 	_set_present(true)
 	_set_state(S.SCRIPTED)
 
@@ -1002,7 +1006,7 @@ func _physics_process(delta: float) -> void:
 			_chitter_t = rng.randf_range(5.0, 11.0)
 			Sfx.play_at("moth_chitter_0%d" % rng.randi_range(1, 2), global_position + Vector3(0, 1.8, 0), -8.0, 22.0)
 			telegraph.emit("chitter")
-	body.set_shine(1.35 if state == S.LURK else 1.0)
+	body.set_shine((1.35 if state == S.LURK else 1.0) * eyes)
 	if state != S.HUNT or _windup <= 0.0:
 		if sees_player and Game.player != null:
 			body.look_toward(Game.player.global_position + Vector3(0, 1.5, 0))

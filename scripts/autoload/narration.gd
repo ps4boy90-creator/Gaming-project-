@@ -13,6 +13,7 @@ var lines: Dictionary = {}
 var _player: AudioStreamPlayer
 var _token := 0
 var history: Array = []
+var _lengths: Dictionary = {}
 
 
 func _ready() -> void:
@@ -50,6 +51,21 @@ func duration_of(id: String) -> float:
 	return clampf(2.0 + float(text_of(id).length()) * 0.055, 2.5, 12.0)
 
 
+## How long `say(id)` will hold the line: the recording's length when there is one,
+## otherwise the estimate from the text.
+func play_time(id: String) -> float:
+	if _lengths.has(id):
+		return _lengths[id]
+	var dur := duration_of(id)
+	var ap := AUDIO_DIR + id + ".wav"
+	if ResourceLoader.exists(ap):
+		var st: AudioStream = load(ap)
+		if st != null and st.get_length() > 0.5:
+			dur = st.get_length()
+	_lengths[id] = dur
+	return dur
+
+
 ## Speak a line: subtitle + audio. Awaitable; resolves when the line is over.
 ## A newer line interrupts an older one.
 func say(id: String, hold := 0.35) -> void:
@@ -60,16 +76,13 @@ func say(id: String, hold := 0.35) -> void:
 	var speaker := speaker_of(id)
 	var txt := text_of(id)
 	history.append(id)
-	var dur := duration_of(id)
+	var dur := play_time(id)
 	var ap := AUDIO_DIR + id + ".wav"
 	_player.stop()
 	if ResourceLoader.exists(ap) and not Game.fast:
-		var st: AudioStream = load(ap)
-		_player.stream = st
+		_player.stream = load(ap)
 		_player.bus = "Radio" if speaker == "RADIO" else "Voice"
 		_player.play()
-		if st.get_length() > 0.5:
-			dur = st.get_length()
 	line_started.emit(id, speaker, txt)
 	await Game.wait(dur)
 	if my != _token:

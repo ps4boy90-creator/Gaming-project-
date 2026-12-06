@@ -36,13 +36,16 @@ survivor (Eli). Fear comes from atmosphere, sound and dread. Full plan: `docs/de
 tools/import.sh            # import assets (needed after adding/changing assets)
 tools/smoke.sh             # load every scene, fail on any error/warning
 tools/screenshots.sh [set] # capture fixed camera positions into build/screenshots/
-tools/autoplay.sh [mode]   # systems | house | farm | ai | best | partial | worst | all
+                           # (sets: tools/shots.gd; story_<scene> sets load one checkpoint each)
+tools/autoplay.sh [mode]   # systems | house | farm | ai | best | partial | worst | beats | all
 tools/perf.sh              # frame/draw-call profile at fixed camera positions
 python3 tools/gen_audio.py     # regenerate procedural audio
 python3 tools/gen_textures.py  # regenerate procedural textures (drawings, calendar, corn…)
 python3 tools/gen_narration.py # regenerate narration/script.md + silent placeholder audio
 ```
-Headless rendering here = Xvfb + Mesa llvmpipe Vulkan (slow, but real Forward+).
+Headless rendering here = Xvfb + Mesa llvmpipe Vulkan (slow, but real Forward+). Autoplay
+runs without a renderer and is fast (a whole night in under a minute); run the suites one
+or two at a time, not all in parallel. `godot --path . -- --beat=<id>` starts at a beat.
 
 ## Layout
 ```
@@ -76,6 +79,16 @@ docs/              design.md, progress.md, placeholders.md
 - The Mothman moves along the named graph in `scripts/ai/waypoints.gd`. New rooms, doors or
   furniture that block a path need the graph updated; `tools/autoplay.sh ai` checks every
   edge against the world. Sandbox: `godot --path . -- --moth=siege` (or `ambient`).
-- Story state is data: each beat has a world-state stamp so any checkpoint can be loaded
-  cold (used by checkpoints and by the autoplay harness).
+- Story state is data: each beat has a world-state stamp (`Story.STATE`) so any checkpoint
+  can be loaded cold (used by checkpoints and by the autoplay harness). A beat is a
+  coroutine `_b_<id>(cold)`; inside the story every wait goes through Story's own helpers
+  (`wait`, `until`, `say`, `hold_for`, all driven by its `tick` signal), never a scene-tree
+  timer, so a checkpoint reload cannot leave a coroutine running.
+- The ending rule is the pure function `Story.decide_ending(flags)`. Change it and the
+  table in `tools/autoplay_story.gd` and the one in `docs/design.md` change with it.
+- A checkpoint reload frees and rebuilds the world scene, so: never connect a lambda to an
+  autoload's signal from a scene node (connect a method); nodes that set surface override
+  materials on imported models clear them in `_exit_tree` (`Build.drop_overrides`).
+- Text lives in `narration/lines.json` only. After editing it run
+  `python3 tools/gen_narration.py` (rewrites `narration/script.md`, adds placeholders).
 - Smoke test must stay at zero errors and zero warnings.

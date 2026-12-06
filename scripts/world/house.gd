@@ -545,6 +545,10 @@ static func _kitchen(k: Kit, R: Dictionary) -> void:
 	t.cyl(Vector3(-0.2, 0.05, 0.0), 0.15, 0.1, Build.flat(Color(0.75, 0.75, 0.7), 0.3), false, Vector3.ZERO, 14)   # serving bowl
 	t.cyl(Vector3(0.12, 0.11, 0.05), 0.05, 0.22, Build.flat(Color(0.75, 0.8, 0.82), 0.1), false, Vector3.ZERO, 10)   # pitcher
 	t.box(Vector3(-0.5, 0.035, 0.22), Vector3(0.1, 0.07, 0.06), Build.flat(Color(0.8, 0.78, 0.7), 0.5), false)    # salt/pepper
+	# the candle Ruth lights when the power goes (the story shows it)
+	var candle := Candle.make(k.root, Vector3(2.45, F1 + 0.762, -1.05))
+	candle.visible = false
+	R["candle"] = candle
 	var seat := Interactable.make(k.root, Vector3(3.1, F1 + 0.5, -0.25), Vector3(0.5, 0.6, 0.5), "Sit down", "DinnerSeat")
 	seat.enabled = false
 	R["use"]["dinner_seat"] = seat
@@ -693,12 +697,9 @@ static func _upstairs(k: Kit, R: Dictionary) -> void:
 	var wr := Props.wardrobe(k.root, Vector3(-4.4, F2, -0.13), YAW_PZ, "wardrobe")
 	R["hides"]["wardrobe"] = wr["hide"]
 	R["doors"]["wardrobe"] = wr["door"]
-	Props.dresser(k.root, Vector3(-1.52, F2, 3.5), YAW_NX, 1.2)
+	R["dresser"] = Props.dresser(k.root, Vector3(-1.52, F2, 3.5), YAW_NX, 1.2)
 	Props.rug(k.root, Vector3(-3.2, F2, 1.6), 90.0, Vector2(2.0, 1.4))
 	Props.picture(k.root, Vector3(-3.0, F2 + 1.6, -0.435), YAW_PZ, "photo_2.jpg", Vector2(0.3, 0.4))
-	var bar := Interactable.make(k.root, Vector3(-1.52, F2 + 0.5, 3.5), Vector3(0.6, 1.0, 1.3), "Push the dresser against the door", "Barricade")
-	bar.enabled = false
-	R["use"]["barricade"] = bar
 	# --- bathroom ---
 	_door(k, R, "bath", Vector3(-1.2, F2, -1.05), 90.0, 0.9, 2.03, "bathroom door")
 	var tub := Props.bathtub(k.root, Vector3(-4.6, F2, -3.98), YAW_PZ, "tub")

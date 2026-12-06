@@ -185,7 +185,7 @@ static func build(farm_points: Dictionary) -> Waypoints:
 	w.link("living_e", "arch")
 
 	# ---- cellar ---------------------------------------------------------------------
-	w.add("cellar_door", Vector3(-1.2, F1, -3.88), "house")
+	w.add("cellar_door", Vector3(-0.72, F1, -3.88), "house")
 	w.add("cellar_stair_top", Vector3(-1.7, F1, -3.88), "cellar")
 	w.add("cellar_stair_foot", Vector3(-4.9, F0, -3.88), "cellar")
 	w.add("cellar_foot", H["cellar_foot"], "cellar")
@@ -353,7 +353,9 @@ static func build(farm_points: Dictionary) -> Waypoints:
 	w.perches["barn_ridge"] = barn_o + Vector3(0, Barn.RIDGE + 0.05, Barn.L - 1.2)
 	w.perches["barn_ridge_n"] = barn_o + Vector3(0, Barn.RIDGE + 0.05, -Barn.L + 1.5)
 	w.perches["barn_perch"] = P["barn_perch"]
-	w.perches["house_ridge"] = Vector3(-2.5, House.RIDGE + 0.27, 0.0)
+	# the west end of the ridge, over the gable: from the middle of the roof the eaves and
+	# the gable peaks hide it from most of the yard
+	w.perches["house_ridge"] = Vector3(House.X0 + 0.7, House.RIDGE + 0.27, 0.0)
 	w.perches["porch_roof"] = Vector3(-1.5, House.F1 + 2.85, 5.9)
 	w.perches["shed_roof"] = Vector3(Farm.SHED.x, Terrain.pad_height("shed") + 3.9, Farm.SHED.y)
 	w.perches["well_figure"] = P["well_figure"]
