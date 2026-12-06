@@ -238,13 +238,43 @@ static func _cuts(lo: float, hi: float, extra: Array) -> Array:
 
 
 ## Build the ground under `parent`. Returns {"root", "body", "material"}.
+## The ground is a pure function of (x, z), so it is generated once per run: a checkpoint
+## reload rebuilds the scene but reuses these.
+static var _chunks: Dictionary = {}     # chunk key -> ArrayMesh
+static var _shape: ConcavePolygonShape3D
+
+
 static func build(parent: Node3D) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Terrain"
 	parent.add_child(root)
 	var mat := _material()
+	if _shape == null:
+		_generate()
+	for key: Vector2i in _chunks.keys():
+		var mi := MeshInstance3D.new()
+		mi.name = "Chunk_%d_%d" % [key.x, key.y]
+		mi.mesh = _chunks[key]
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	var body := StaticBody3D.new()
+	body.name = "Col"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.set_meta("surface", "terrain")
+	var cs := CollisionShape3D.new()
+	cs.shape = _shape
+	body.add_child(cs)
+	root.add_child(body)
+	return {"root": root, "body": body, "material": mat}
+
+
+static func _generate() -> void:
 	var tools: Dictionary = {}    # chunk key -> SurfaceTool
 	var faces := PackedVector3Array()
+	# every grid point is a corner of four cells: work it out once
+	var memo: Dictionary = {}
 
 	var add_quad := func(x0: float, x1: float, z0: float, z1: float) -> void:
 		var key := Vector2i(floori((x0 + x1) * 0.5 / CHUNK), floori((z0 + z1) * 0.5 / CHUNK))
@@ -256,12 +286,16 @@ static func build(parent: Node3D) -> Dictionary:
 		var c: Array = [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
 		var v: Array = []
 		for q: Vector2 in c:
-			v.append(Vector3(q.x, height(q.x, q.y), q.y))
+			var m: Variant = memo.get(q)
+			if m == null:
+				m = [Vector3(q.x, height(q.x, q.y), q.y), normal(q.x, q.y), weights(q.x, q.y)]
+				memo[q] = m
+			v.append(m)
 		# clockwise seen from above = front face
 		for i in [0, 1, 2, 0, 2, 3]:
-			var p: Vector3 = v[i]
-			st.set_normal(normal(p.x, p.z))
-			st.set_color(weights(p.x, p.z))
+			var p: Vector3 = v[i][0]
+			st.set_normal(v[i][1])
+			st.set_color(v[i][2])
 			st.add_vertex(p)
 			faces.append(p)
 
@@ -292,25 +326,9 @@ static func build(parent: Node3D) -> Dictionary:
 	for key in tools.keys():
 		var st: SurfaceTool = tools[key]
 		st.index()
-		var mi := MeshInstance3D.new()
-		mi.name = "Chunk_%d_%d" % [key.x, key.y]
-		mi.mesh = st.commit()
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-
-	var body := StaticBody3D.new()
-	body.name = "Col"
-	body.collision_layer = 1
-	body.collision_mask = 0
-	body.set_meta("surface", "terrain")
-	var cs := CollisionShape3D.new()
-	var sh := ConcavePolygonShape3D.new()
-	sh.set_faces(faces)
-	cs.shape = sh
-	body.add_child(cs)
-	root.add_child(body)
-	return {"root": root, "body": body, "material": mat}
+		_chunks[key] = st.commit()
+	_shape = ConcavePolygonShape3D.new()
+	_shape.set_faces(faces)
 
 
 static func _tex(set_name: String, file: String) -> Texture2D:

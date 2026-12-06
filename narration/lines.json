@@ -85,6 +85,7 @@
   "D_WALT_CLIMB": {"speaker": "WALT", "act": 4, "text": "I can't get over that, son. Go on. Bring somebody back."},
   "D_RUTH_CLIMB": {"speaker": "RUTH", "act": 4, "text": "I'm not leaving him. Take your sister, Eli. Don't you look back."},
   "N_A4_REVEAL": {"speaker": "NARRATOR", "act": 4, "text": "I looked back once. It was standing on the last pole up the lane with its wings out, the way a cormorant dries itself. Gray on gray. It wasn't looking at the house. It was looking at us."},
+  "N_A4_REVEAL_ALONE": {"speaker": "NARRATOR", "act": 4, "text": "I looked back once. It was standing on the last pole up the lane with its wings out, the way a cormorant dries itself. Gray on gray. It wasn't looking at the house. It was looking at me."},
   "N_A4_GONE": {"speaker": "NARRATOR", "act": 4, "text": "Then it wasn't there."},
 
   "E_BEST_01": {"speaker": "NARRATOR", "act": 5, "ending": "best", "text": "A milk truck picked us up at ten to seven. All four of us in the cab, and Duke across Dad's good leg."},
@@ -106,6 +107,10 @@
   "E_WORST_03": {"speaker": "NARRATOR", "act": 5, "ending": "worst", "text": "I told the deputies everything. They wrote down 'storm.'"},
   "E_WORST_04": {"speaker": "NARRATOR", "act": 5, "ending": "worst", "text": "If you take one thing from this: when it gets dark, let it be dark."},
   "CARD_END_WORST": {"speaker": "CARD", "act": 5, "ending": "worst", "text": "Eli Harlan gave this account once.\nHe has declined to give it again."},
+
+  "CARD_CREDITS_1": {"speaker": "CARD", "act": 5, "text": "Textures, models and recordings from the public domain:\nambientCG  ·  Kenney  ·  Quaternius  ·  CDmir  ·  contributors to freesound.org"},
+  "CARD_CREDITS_2": {"speaker": "CARD", "act": 5, "text": "Made with the Godot Engine."},
+  "CARD_CREDITS_3": {"speaker": "CARD", "act": 5, "text": "The Mothman is West Virginia folklore.\nThe Harlans, Calder County and this account are invented."},
 
   "F_01": {"speaker": "NARRATOR", "act": 6, "text": "No. That's not how it went. If that's how it went, I wouldn't be telling it."},
   "F_02": {"speaker": "NARRATOR", "act": 6, "text": "Hold on. I get this part wrong sometimes. Let me go back."},

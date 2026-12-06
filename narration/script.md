@@ -12,7 +12,7 @@ steady and almost warm (best), careful and grieving (partial), flat and clipped 
 matter-of-fact; she is never frightened in the way the adults are. *Radio* lines are
 played through the radio filter.
 
-111 lines in all, 99 spoken (about 10 min 57 s at the placeholder timing).
+115 lines in all, 100 spoken (about 11 min 09 s at the placeholder timing).
 
 ## Opening cards
 
@@ -282,6 +282,9 @@ I'm not leaving him. Take your sister, Eli. Don't you look back.
 **`N_A4_REVEAL`** — *Narrator (Eli, years later)*  
 I looked back once. It was standing on the last pole up the lane with its wings out, the way a cormorant dries itself. Gray on gray. It wasn't looking at the house. It was looking at us.
 
+**`N_A4_REVEAL_ALONE`** — *Narrator (Eli, years later)*  
+I looked back once. It was standing on the last pole up the lane with its wings out, the way a cormorant dries itself. Gray on gray. It wasn't looking at the house. It was looking at me.
+
 **`N_A4_GONE`** — *Narrator (Eli, years later)*  
 Then it wasn't there.
 
@@ -346,6 +349,15 @@ If you take one thing from this: when it gets dark, let it be dark.
 
 **`CARD_END_WORST`** — *Card (text on black)*  
 Eli Harlan gave this account once. / He has declined to give it again.
+
+**`CARD_CREDITS_1`** — *Card (text on black)*  
+Textures, models and recordings from the public domain: / ambientCG  ·  Kenney  ·  Quaternius  ·  CDmir  ·  contributors to freesound.org
+
+**`CARD_CREDITS_2`** — *Card (text on black)*  
+Made with the Godot Engine.
+
+**`CARD_CREDITS_3`** — *Card (text on black)*  
+The Mothman is West Virginia folklore. / The Harlans, Calder County and this account are invented.
 
 ## Failure fragments (played over black before a checkpoint reloads)
 

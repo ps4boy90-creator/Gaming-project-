@@ -211,11 +211,51 @@ const SETS := {
 			{"name": "family", "at": "gate_in", "off": Vector3(1.5, 0, -1.0), "look_at": "gate_in", "look_off": Vector3(-1.2, 1.1, -8.0)},
 		],
 	},
+	"story_reveal": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_reveal", "flags": {"has_walt_keys": true, "breaker_secs": 30.0},
+		"shots": [
+			{"name": "wide", "at": "road", "off": Vector3(0, 0, -2.0), "look_at": "road", "look_off": Vector3(0, 4.0, -60.0), "wait": 9.0, "frames": 4, "hud": true},
+			{"name": "family", "at": "road", "off": Vector3(0, 0, -2.0), "look_at": "gate_out", "look_off": Vector3(0, 1.2, 0), "frames": 4},
+		],
+	},
+	"story_reveal_zoom": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_reveal", "flags": {"has_walt_keys": true, "breaker_secs": 30.0},
+		"shots": [
+			{"name": "open", "at": "road", "off": Vector3(0, 0, -2.0), "look_at": "road", "look_off": Vector3(0, 4.0, -60.0), "wait": 10.5, "frames": 3},
+			{"name": "folded", "wait": 2.2, "frames": 2},
+			{"name": "gone", "wait": 6.0, "frames": 2},
+		],
+	},
+	"story_reveal_alone": {
+		"scene": "res://scenes/world.tscn", "beat": "a4_reveal", "flags": {"abandoned_family": true, "breaker_secs": 30.0},
+		"shots": [
+			{"name": "wide", "at": "road", "off": Vector3(0, 0, -2.0), "look_at": "road", "look_off": Vector3(0, 4.0, -60.0), "wait": 9.0, "frames": 4, "hud": true},
+			{"name": "behind", "at": "road", "off": Vector3(0, 0, -2.0), "look_at": "gate_out", "look_off": Vector3(0, 1.2, 0), "frames": 4},
+		],
+	},
 	"story_ending": {
 		"scene": "res://scenes/world.tscn", "beat": "ending", "flags": {"has_walt_keys": true, "breaker_secs": 30.0},
 		"shots": [
 			{"name": "narration", "wait": 13.0, "hud": true},
 			{"name": "card", "wait": 26.0, "hud": true},
+			{"name": "title", "wait": 6.0, "frames": 3, "hud": true},
+			{"name": "credits_1", "wait": 5.5, "frames": 3, "hud": true},
+			{"name": "credits_2", "wait": 5.0, "frames": 3, "hud": true},
+			{"name": "credits_3", "wait": 5.0, "frames": 3, "hud": true},
+		],
+	},
+	"story_ending_partial": {
+		"scene": "res://scenes/world.tscn", "beat": "ending", "flags": {"breaker_secs": 30.0},
+		"shots": [
+			{"name": "narration", "wait": 13.0, "hud": true},
+			{"name": "card", "wait": 20.0, "hud": true},
+		],
+	},
+	"story_ending_worst": {
+		"scene": "res://scenes/world.tscn", "beat": "ending", "flags": {"abandoned_family": true, "breaker_secs": 30.0},
+		"shots": [
+			{"name": "narration", "wait": 13.0, "hud": true},
+			{"name": "card", "wait": 20.0, "hud": true},
 		],
 	},
 }

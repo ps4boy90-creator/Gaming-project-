@@ -98,7 +98,7 @@ each one is data in `Story.STATE`.
 | `a4_shed` | It comes out onto the roof ridge and watches them cross the yard. Walt on the shed floor with Duke. The pickup is dead (trying it is optional, and loud). Help him up. |
 | `a4_drive` | 400 m of gravel through fog at Walt's limp. Twice, eyeshine paces the family out in the field and drifts in: light off, stand still, it goes on by. After a careless night it does not go on by (see Endings). Running ahead leaves the family behind. |
 | `a4_gate` | The stock gate at the county road is chained. With Walt's keys it opens. Without: over the top — Walt can't climb, Ruth won't leave him, June goes with Eli. |
-| `a4_reveal` | From the road, looking back in the first gray light: it stands on the last power pole up the lane, wings open against the sky — the only clear look, a few seconds, ~120 m away — then it is gone. |
+| `a4_reveal` | From the road, looking back in the first gray light: it stands on the last power pole up the lane, wings open against the sky — the only clear look, eight seconds, ~120 m away, the camera leaning in on it — then it is gone. |
 | `ending` | Ending narration over black, then a closing card. |
 
 ### Endings
@@ -257,17 +257,33 @@ reduce flashing, reduce screen shake.
 - Interior navigation for the Mothman and family uses a hand-authored waypoint graph
   (`AStar3D`), which is deterministic and testable headless. No navmesh baking.
 - Story = ordered beats with data stamps for world state; coroutine per beat.
-- Performance target 60 fps on a mid-range GPU: ≤ 4 shadowed lights in view, MultiMesh
-  for corn/trees/grass, visibility ranges on clutter, 75 % render scale by default.
+- Performance target 60 fps on a mid-range GPU: MultiMesh for corn/trees/grass,
+  visibility ranges on clutter, 75 % render scale by default, shadows only on lamps that
+  need them (7 near the camera on an ordinary evening; 14 for the minute of the surge,
+  when every lamp in the house is on). Budgets and measurements: section 7.
+- The terrain never changes, so its meshes and collision shape are generated once per run
+  and reused by every checkpoint reload.
+- Exports: three presets in `export_presets.cfg`; everything under `res://` is packed
+  except tools, docs and generators, and `*.json` is included explicitly because the game
+  reads its text and sound manifests as plain files.
 
 ## 7. Verification
 - `tools/smoke.sh` — loads every scene under the real renderer (Xvfb + llvmpipe) and
   fails on any error or warning line.
 - `tools/screenshots.sh` — fixed camera positions; images reviewed after every milestone
   for readability, lighting and scale.
-- `tools/autoplay.sh` — scripted critical path: teleports between objectives, fires
-  interactions, proves every act completes and each ending is reachable.
-- `tools/perf.sh` — draw calls / primitives / frame time at fixed positions.
+- `tools/autoplay.sh` — `systems`, `house`, `farm`, `ai`: unit-style checks of each layer.
+  `best`, `partial`, `worst`: a bot plays the whole night to each ending using only the
+  player's own controls. `beats`: every checkpoint loads cold, the ending rule as a table,
+  failure and reload.
+- `tools/perf.sh` — two halves. `render`: 15 fixed views (the heaviest moments) measured
+  for draw calls, shadow draw calls, primitives and shadowed lamps near the camera,
+  against budgets of 3000 / 4500 / 2.5 M / 16. Run at 320×180: counts do not depend on
+  resolution, and under a software renderer slow frames make the engine redraw every
+  shadow every frame, which inflates them. `cpu`: a whole best-ending playthrough,
+  headless, timing every frame; fails on any frame over 50 ms outside a load or a p99
+  over 8 ms.
+- `tools/export.sh` — exports the three builds; the Linux one is booted afterwards.
 
 ## 8. Milestones
 M0 setup · M1 player + interaction + flashlight + noise + settings (gray-box) ·
@@ -340,3 +356,12 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Checkpoints | Loading one reloads the whole world scene and applies that beat's state stamp; flags and inventory are snapshotted at each save and restored on failure (the count of failures is kept). |
 | Failure | Cut to black, a short narrator fragment ("I don't remember the next part."), reload of the current beat. The fragment is different if Eli was caught with the flashlight on or inside a hiding place, which is the only hint the game gives. |
 | Objective hints | The first time an objective needs a control it has not asked for before, the key is shown under it ("[F] flashlight"). Nothing else is ever prompted. |
+| The reveal, how long | Eight seconds on the pole: six with its wings out, two folded, then it flies while the narrator is still speaking. Brief enough to stay the only clear look; long enough to find it. |
+| The reveal, how close | It stays 120 m away. Instead of bringing it nearer, the camera zooms in 3× over three seconds, as someone holding a camcorder would, and eases back as it leaves. Field of view from Settings is the base; the zoom is not a setting. |
+| Reveal line | "It was looking at us" becomes "…at me" when Eli reaches the road alone. |
+| Credits | Three short cards after the title at the end (sources of the public-domain assets, the engine, a line saying what is folklore and what is invented). No scroll, no names. |
+| Endings seen | Recorded in `user://accounts.json`, separate from the save, never cleared by a new game. Its only use is one line on the title card: "Accounts on file: n of 3." No hints about how to reach the others. |
+| Performance budgets | 3000 draw calls, 4500 shadow draw calls, 2.5 M primitives, 16 shadowed lamps within 25 m. Chosen as what a mid-range GPU from the last several years draws at 60 fps with room to spare; the game peaks at 420 / 1101 / 0.22 M / 14. |
+| What "60 fps" rests on | Measured: workload per frame and CPU time per frame (under 1 ms of game code on average). Not measured: frames per second on a GPU, which the build environment does not have. Stated as such in the README. |
+| Export contents | Tools, docs, generators and build output are excluded from exported games; JSON is included explicitly. macOS is a universal build, which needs ETC2/ASTC texture import switched on project-wide. |
+| Signing and icons | Left to whoever ships it: unsigned Windows build, ad-hoc signed macOS build, default icon. Listed in `docs/placeholders.md`. |

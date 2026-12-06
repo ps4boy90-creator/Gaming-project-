@@ -27,11 +27,15 @@ const FOG_DAWN := Color(0.2, 0.21, 0.21)
 
 func _ready() -> void:
 	Game.world = self
+	var t0 := Time.get_ticks_msec()
 	Power.reset()
 	_environment()
 	terrain = Terrain.build(self)
+	var t1 := Time.get_ticks_msec()
 	house = House.build(self)
+	var t2 := Time.get_ticks_msec()
 	farm = Farm.build(self)
+	var t3 := Time.get_ticks_msec()
 	_fog_volumes()
 	_wire_house()
 	player = Player.new()
@@ -41,6 +45,8 @@ func _ready() -> void:
 	mothman = Mothman.new()
 	add_child(mothman)
 	mothman.setup(graph)
+	if Game.args.has("loadtimes"):
+		print("[load] terrain %d ms, house %d ms, farm %d ms, rest %d ms" % [t1 - t0, t2 - t1, t3 - t2, Time.get_ticks_msec() - t3])
 	director = Director.new()
 	add_child(director)
 	director.setup(mothman)

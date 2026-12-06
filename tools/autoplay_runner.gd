@@ -8,8 +8,19 @@ extends Node
 ##   --autoplay=beats              every checkpoint cold, failure + reload, the lane going wrong
 ##   --autoplay=all                all three endings back to back
 
+## With --frametimes: wall time of every frame (no renderer, so script + physics + servers),
+## to find hitches. A frame slower than this outside a scene load is reported as one.
+const HITCH_MS := 50.0
+## ...and this share of frames has to fit a 60 fps frame with room left for the renderer.
+const P99_MS := 8.0
+
 var failures: Array[String] = []
 var checks := 0
+var _times := PackedFloat32Array()
+var _slow: Array = []
+var _last_us := 0
+var _scene_id := 0
+var _grace := 0
 
 
 func _ready() -> void:
@@ -29,12 +40,59 @@ func _ready() -> void:
 		var list := ["best", "partial", "worst", "beats"] if mode in ["all", "1"] else [mode]
 		for ending in list:
 			await t2.call("run", self, ending)
+	if Game.args.has("frametimes"):
+		_report_frames()
 	print("[autoplay] checks=%d failures=%d" % [checks, failures.size()])
 	for f in failures:
 		print("[autoplay] FAILED: ", f)
 	if failures.is_empty():
 		print("[autoplay] AUTOPLAY_OK ", mode)
 	Game.quit(0 if failures.is_empty() else 1)
+
+
+func _process(_delta: float) -> void:
+	if not Game.args.has("frametimes"):
+		return
+	var now := Time.get_ticks_usec()
+	var ms := (now - _last_us) / 1000.0
+	var first := _last_us == 0
+	_last_us = now
+	# a scene load (new game, checkpoint reload) is a loading screen, not a hitch
+	var scene := get_tree().current_scene
+	var id := scene.get_instance_id() if scene != null else 0
+	if id != _scene_id or scene == null:
+		_scene_id = id
+		_grace = 30
+	if _grace > 0:
+		_grace -= 1
+		if ms > HITCH_MS:
+			print("[frames] load: %.0f ms" % ms)
+		return
+	if first:
+		return
+	_times.append(ms)
+	if ms > HITCH_MS:
+		var st: Node = Game.story
+		_slow.append([ms, String(st.get("current")) if st != null else "-", float(st.get("elapsed")) if st != null else 0.0])
+
+
+func _report_frames() -> void:
+	var t := _times.duplicate()
+	t.sort()
+	var n := t.size()
+	if n == 0:
+		print("[frames] no frames recorded")
+		return
+	var sum := 0.0
+	for v in t:
+		sum += v
+	var p99 := t[int(n * 0.99)]
+	print("[frames] %d frames: mean %.2f ms, median %.2f, p99 %.2f, p99.9 %.2f, max %.1f" % [n, sum / n, t[n >> 1], p99, t[int(n * 0.999)], t[n - 1]])
+	_slow.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for h in _slow.slice(0, 8):
+		print("[frames] hitch: %.0f ms in %s at %.0f s" % h)
+	if _slow.is_empty() and p99 <= P99_MS:
+		print("[frames] FRAMES_OK (no frame over %.0f ms outside loads, p99 within %.0f ms)" % [HITCH_MS, P99_MS])
 
 
 func check(cond: bool, what: String) -> bool:

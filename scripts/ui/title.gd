@@ -59,6 +59,10 @@ func _ready() -> void:
 
 	var foot := Label.new()
 	foot.text = "Names have been changed.  Headphones recommended."
+	# the night ends three ways; say how many of them this player has been told
+	var seen := Game.endings_seen().size()
+	if seen > 0:
+		foot.text += "      Accounts on file: %d of 3." % mini(seen, 3)
 	foot.add_theme_font_size_override("font_size", 13)
 	foot.add_theme_color_override("font_color", Color(0.4, 0.4, 0.38))
 	foot.anchor_left = 0.083

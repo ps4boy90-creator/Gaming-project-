@@ -38,7 +38,9 @@ tools/smoke.sh             # load every scene, fail on any error/warning
 tools/screenshots.sh [set] # capture fixed camera positions into build/screenshots/
                            # (sets: tools/shots.gd; story_<scene> sets load one checkpoint each)
 tools/autoplay.sh [mode]   # systems | house | farm | ai | best | partial | worst | beats | all
-tools/perf.sh              # frame/draw-call profile at fixed camera positions
+tools/perf.sh [render|cpu] # render workload at 15 fixed views vs budgets; CPU frame times over a
+                           # whole playthrough (render runs at 320x180 on purpose: see design.md §7)
+tools/export.sh [target]   # linux | windows | macos | all, into build/export/ (needs export templates)
 python3 tools/gen_audio.py     # regenerate procedural audio
 python3 tools/gen_textures.py  # regenerate procedural textures (drawings, calendar, corn…)
 python3 tools/gen_narration.py # regenerate narration/script.md + silent placeholder audio
@@ -50,7 +52,8 @@ or two at a time, not all in parallel. `godot --path . -- --beat=<id>` starts at
 ## Layout
 ```
 project.godot
-scenes/            thin .tscn wrappers (main, title, world, test_room, ending)
+export_presets.cfg Linux, Windows Desktop, macOS (JSON is included by filter: the game reads it raw)
+scenes/            thin .tscn wrappers (main, title, world, test_room)
 scripts/autoload/  Settings, Game, NoiseSys, Sfx, Narration, Power, Hud
 scripts/player/    controller, flashlight, inventory, hiding
 scripts/interact/  Interactable base + door, drawer, switch, pickup, hide spot, props
@@ -62,7 +65,7 @@ shaders/           vhs post-process, sky, water, eyeshine, tv static
 assets/            textures (CC0 PBR + generated), audio (procedural), audio_ext (CC0
                    recordings that override procedural ids), models (CC0 .glb)
 narration/         lines.json (source of truth), script.md, audio/<LINE_ID>.wav
-tools/             smoke test, screenshots, autoplay, perf, generators
+tools/             smoke test, screenshots, autoplay, perf, export, generators
 docs/              design.md, progress.md, placeholders.md
 ```
 

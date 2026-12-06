@@ -559,6 +559,12 @@ func _ending(want: String) -> void:
 			ck(lines.has("E_WORST_02_RAN"), "[%s] the narrator says why: he ran" % which)
 	for id in lines:
 		ck(Narration.lines.has(id), "[%s] line %s exists" % [which, id])
+	var alone := bool(Game.get_flag("abandoned_family", false))
+	var reveal := "N_A4_REVEAL_ALONE" if alone else "N_A4_REVEAL"
+	ck(Narration.history.has(reveal) and not Narration.history.has("N_A4_REVEAL" if alone else "N_A4_REVEAL_ALONE"),
+		"[%s] the reveal is told %s" % [which, "alone" if alone else "with June beside him"])
+	for id in ["CARD_CREDITS_1", "CARD_CREDITS_2", "CARD_CREDITS_3"]:
+		ck(Narration.text_of(id) != "" and Narration.text_of(id) != id, "[%s] credits card %s has text" % [which, id])
 
 
 # ============================================================================ checkpoints

@@ -66,6 +66,8 @@ const FAR_DIST := 35.0
 ## Walt's best pace on the lane, before the limp takes its share.
 const WALT_PACE := 2.2
 ## Where Walt sits in the shed, from the `shed_walt` point: on the floor, back to the shelves.
+## How far he leans in for the one clear look: it is 120 m off and stays small.
+const REVEAL_ZOOM := 3.0
 const WALT_SEAT := Vector3(-1.05, 0, 0.5)
 const FAR_LIMIT := 25.0
 
@@ -1459,17 +1461,21 @@ func _b_a4_reveal(_cold: bool) -> void:
 	player.control_locked = true
 	player.look_locked = true
 	player.look_at_point(pole + Vector3(0, 1.0, 0), 1.8)
+	player.zoom_to(REVEAL_ZOOM, 3.2)
 	Sfx.play("sting_reveal_swell", -4.0)
 	Game.set_flag("revealed", true)
-	line("N_A4_REVEAL")
-	await wait(8.5)
+	# brief: six seconds with its wings out, two folded, and it goes while he is still talking
+	var alone := not june.present
+	line("N_A4_REVEAL_ALONE" if alone else "N_A4_REVEAL")
+	await wait(6.0)
 	moth.body.set_open(0.0)
-	await wait(2.6)
-	player.look_locked = false
-	player.control_locked = false
+	await wait(2.0)
 	moth.face_player = false
 	moth.scripted_fly(pole + Vector3(-70.0, 45.0, -140.0), 17.0)
-	await wait(1.5)
+	player.zoom_to(1.0, 3.0)
+	await wait(4.6)
+	player.look_locked = false
+	player.control_locked = false
 	line("N_A4_GONE")
 	await wait(3.5)
 	moth.vanish()
@@ -1500,10 +1506,13 @@ func _b_ending(_cold: bool) -> void:
 	for id in ending_lines(ending, Game.flags):
 		await say(id, 1.0)
 	await card("CARD_END_" + ending.to_upper(), 6.0)
+	Game.mark_ending(ending)
 	Sfx.play("end_tone", -8.0)
 	Hud.card("HARLAN ROAD", 4.0, 46)
 	await wait(6.5)
 	Hud.clear_card()
+	for id in ["CARD_CREDITS_1", "CARD_CREDITS_2", "CARD_CREDITS_3"]:
+		await card(id, 3.6, 20)
 	done = true
 	finished.emit(ending)
 	if not Game.is_tool():

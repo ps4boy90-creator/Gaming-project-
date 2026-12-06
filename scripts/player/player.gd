@@ -40,6 +40,13 @@ var stamina := 1.0
 var exhausted := false
 var _regen_wait := 0.0
 var control_locked := false
+## Camcorder zoom: 1 = the field of view from Settings, 3 = three times closer.
+var zoom := 1.0:
+	set(v):
+		zoom = maxf(v, 1.0)
+		if cam != null:
+			cam.fov = _fov()
+var _zoom_tween: Tween
 var look_locked := false
 var seated := false
 var _seat_yaw := 0.0
@@ -96,7 +103,7 @@ func _ready() -> void:
 	cam.name = "Camera"
 	cam.near = 0.05
 	cam.far = 700.0
-	cam.fov = float(Settings.get_v("fov"))
+	cam.fov = _fov()
 	cam.current = true
 	head.add_child(cam)
 	# flashlight
@@ -134,7 +141,23 @@ func _ready() -> void:
 
 
 func _on_settings_changed() -> void:
-	cam.fov = float(Settings.get_v("fov"))
+	cam.fov = _fov()
+
+
+## The player's own field of view, narrowed by the camcorder zoom.
+func _fov() -> float:
+	var half := deg_to_rad(float(Settings.get_v("fov"))) * 0.5
+	return rad_to_deg(2.0 * atan(tan(half) / zoom))
+
+
+## Ease the zoom to `target` (1 = none). The tween belongs to the player, so a checkpoint
+## reload takes it with it.
+func zoom_to(target: float, secs: float) -> void:
+	if _zoom_tween != null:
+		_zoom_tween.kill()
+	_zoom_tween = create_tween()
+	_zoom_tween.set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_zoom_tween.tween_property(self, "zoom", target, secs)
 
 
 func _exit_tree() -> void:

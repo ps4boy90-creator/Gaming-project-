@@ -6,6 +6,7 @@ signal item_changed(item: String, count: int)
 signal scene_changed(path: String)
 
 const SAVE_PATH := "user://save.json"
+const ENDINGS_PATH := "user://accounts.json"
 const SCENE_TITLE := "res://scenes/title.tscn"
 const SCENE_WORLD := "res://scenes/world.tscn"
 const SCENE_TEST_ROOM := "res://scenes/test_room.tscn"
@@ -187,6 +188,26 @@ func restore_snapshot() -> void:
 func clear_save() -> void:
 	if has_save():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+## Which endings this player has reached, kept apart from the save (it survives a new game).
+func endings_seen() -> Array:
+	if not FileAccess.file_exists(ENDINGS_PATH):
+		return []
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ENDINGS_PATH))
+	return d if d is Array else []
+
+
+func mark_ending(which: String) -> void:
+	if is_tool():
+		return
+	var seen := endings_seen()
+	if which in seen:
+		return
+	seen.append(which)
+	var f := FileAccess.open(ENDINGS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(seen))
 
 
 func reset_run() -> void:
