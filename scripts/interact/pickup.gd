@@ -8,7 +8,11 @@ var item := ""
 var count := 1
 var prompt := "Take"
 var sfx := "pickup_generic"
-var enabled := true
+## A disabled one has no collision at all, so it never blocks the interact ray.
+var enabled := true:
+	set(v):
+		enabled = v
+		collision_layer = 4 if v else 0
 var consume := true
 
 

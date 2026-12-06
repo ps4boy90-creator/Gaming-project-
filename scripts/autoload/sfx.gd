@@ -76,6 +76,13 @@ func _load_manifest() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
 		if d is Dictionary:
 			manifest = d
+	# extra ids that exist only as external recordings
+	if FileAccess.file_exists(DIR_EXT + "manifest.json"):
+		var e: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR_EXT + "manifest.json"))
+		if e is Dictionary:
+			for id in (e as Dictionary).keys():
+				if not manifest.has(id):
+					manifest[id] = e[id]
 	for id in manifest.keys():
 		var base := _variant_base(id)
 		if base != "":

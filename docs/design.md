@@ -95,7 +95,7 @@ Late October, present day. Calder County, West Virginia (fictional). Weak cell s
 | `a4_shed` | Machine shed. Walt. The pickup is dead (try it). |
 | `a4_drive` | 400 m of gravel through fog. Eyeshine pacing the family in the field. When static spikes: light off, stop, wait. Running ahead leaves the family behind. |
 | `a4_gate` | The stock gate at the county road is chained. With Walt's keys: it opens. Without: over the top — Walt can't climb. |
-| `a4_reveal` | From the road, looking back in first gray light: it stands on the silo, wings open — the only clear look, a few seconds, 250 m away — then it is gone. |
+| `a4_reveal` | From the road, looking back in first gray light: it stands on the last power pole up the lane, wings open against the gray — the only clear look, a few seconds, ~120 m away — then it is gone. |
 | `ending` | Ending narration + card. |
 
 ### Endings
@@ -128,12 +128,13 @@ House front door faces south. Borders: tree lines (N, W), creek (E), fences, fog
 | Chicken coop | (22, -8) | fenced run |
 | Old well | (-16, -14) | between house and corn; visible from June's window |
 | Red barn | (34, -32) | 12 × 18 m, hayloft, stalls, tool bench |
-| Silo | (45, -44) | 5 m dia., 16 m tall |
+| Silo | (45, -44) | 5 m dia., 15 m tall, north-east of the barn |
+| Paddock | (34, -49) | board fence behind the barn's open north door; gap on the west side |
 | Machine shed | (-30, 6) | open front (east), pickup + tractor |
 | Cornfield | x −70…20, z −75…−42 | east half harvested to stubble |
 | Pond | (52, 22) | |
 | Creek | x ≈ 66 | runs N–S, east border |
-| Driveway | from (4, 12) south to z = 410 | gravel; mailbox and stock gate at the county road |
+| Driveway | from (4, 12) south to z = 402 | gravel lane between wire fences, ~390 m; power poles down its west side; chained stock gate, then mailbox at the county road |
 | County road | z = 414 | runs E–W |
 
 Farmhouse plan (floor-to-floor 3.0 m; built by `scripts/world/house.gd`, which also
@@ -254,3 +255,14 @@ M5 four acts scripted · M6 endings, polish, performance, export presets, README
 | Main staircase | Enclosed between two walls (old farmhouse style) rather than open with a balustrade: no light leaks between floors, one clear choke point, and a closet underneath. |
 | Cellar | No windows: with the breaker off it is the darkest place in the house. The bulkhead is barred from inside until the family uses it in Act 3. |
 | Interior lighting | Shadow-casting practical lights only, each with a faint unshadowed "bounce" light so rooms are not single hard pools. No baked GI (the world is built in code). |
+| Terrain | Height, surface blend and footstep surface are pure functions of (x, z) in `scripts/world/terrain.gd`; every building sits on a levelled pad, the house pad is fixed at y = 0. One mesh in 48 m chunks, one collision shape. No heightmap image to edit: change the functions. |
+| Moon | Low in the north-east so it hangs over the barn as seen from the yard and back-lights anything on the barn roof or the silo. It is the only light outdoors once the power is out. |
+| Night readability | Moonlight 0.36 + a faint blue ambient (0.13): outlines and paths always read, detail needs the flashlight. Tuned from screenshots; the brightness slider scales the final image on top. |
+| Fog | Depth fog and volumetric fog share one dark blue-green colour, which is also the sky's horizon colour, so distance fades into the sky instead of into a bright wall. Low mist banks (fog volumes) sit over the corn, the stubble, the pond, the south-west pasture and the lane; a negative volume keeps the house interior clear. Lowest quality preset drops the volumetric part. |
+| Borders | Tree lines north and west, the creek east (you can wade in, not across), a fence south; the lane is fenced both sides to the county road, which is boxed 40 m either way by fog and an unseen wall. All borders are plain collision behind something visible. |
+| Pond | Wadeable shallows only; an unseen lip stops you about 4 m from the bank. The jetty stops short of it. |
+| Barn layout | Main doors (south) stand a body-width ajar and do not move; man door on the west side; the north aisle door stands open onto the paddock (the Mothman's way in and out, and the player's second exit). Loft by an east-side stair. The hay door over the main doors cannot be reached: the loft is cut away behind it. The roost is the loft's south-west corner. |
+| Stock gate | Chained. Walt's keys unlock it; without them the story offers "climb over" (slower, noisy). |
+| Vegetation | Crossed alpha-tested cards in chunked MultiMeshes with wind sway (corn, stubble, grass tufts, reeds, trees), distance-culled. Trees are silhouettes first: they are only ever seen at night. |
+| Final reveal distance | The silo is ~450 m from the county road, too far (and too fogged) to read. The reveal is staged from the road looking back up the lane at the last power pole (~120 m), against the first gray light; the silo keeps its role for mid-game sightings from the yard. Set in M5. |
+| Recorded sounds | CC0 recordings in `assets/audio_ext/` override procedural sounds of the same id. They were chosen by description and length, not by ear (no audio device here): listed in `docs/placeholders.md` as "audition before release". |

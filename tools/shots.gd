@@ -2,6 +2,8 @@ extends RefCounted
 ## Fixed camera positions for screenshot review. set -> {scene, shots:[...]}.
 ## Shot keys: name, pos (player feet), look (world point), setup (optional String passed to
 ## world.debug_setup), frames (optional settle frames), crouch (bool).
+## Outdoors: ground=true adds the terrain height to pos.y; at / look_at name a world point
+## (World.point), with off / look_off added.
 
 const SETS := {
 	"house": {
@@ -35,6 +37,50 @@ const SETS := {
 			{"name": "day_attic", "pos": Vector3(-3.0, 6.35, 0.2), "look": Vector3(3.0, 7.0, 0.0)},
 			{"name": "day_stairs_top", "pos": Vector3(0.4, 3.55, 1.56), "look": Vector3(4.9, 0.8, 1.56)},
 			{"name": "day_cellar_stairs", "pos": Vector3(-0.6, 0.55, -3.85), "look": Vector3(-4.4, -1.6, -3.88)},
+		],
+	},
+	"farm": {
+		"scene": "res://scenes/world.tscn",
+		"shots": [
+			{"name": "yard_to_barn", "pos": Vector3(9.0, 0, 6.0), "ground": true, "look": Vector3(34, 5, -32), "setup": "evening"},
+			{"name": "barn_front", "pos": Vector3(31.0, 0, -9.0), "ground": true, "look": Vector3(34, 4.5, -23)},
+			{"name": "house_from_barn", "at": "barn_yard", "look": Vector3(0, 3, 0)},
+			{"name": "clothesline", "pos": Vector3(15.5, 0, 9.0), "ground": true, "look": Vector3(13, 1.5, 0.5)},
+			{"name": "coop", "pos": Vector3(25.5, 0, -1.0), "ground": true, "look": Vector3(23.5, 0.9, -8)},
+			{"name": "well", "pos": Vector3(-9.5, 0, -9.0), "ground": true, "look": Vector3(-16, 1.2, -14)},
+			{"name": "corn_edge", "pos": Vector3(-14.0, 0, -34.0), "ground": true, "look": Vector3(-30, 1.6, -46)},
+			{"name": "shed", "pos": Vector3(-17.0, 0, 9.0), "ground": true, "look": Vector3(-30, 1.6, 5.5)},
+			{"name": "silo", "pos": Vector3(55.0, 0, -27.0), "ground": true, "look": Vector3(44, 8, -44)},
+			{"name": "pond", "at": "pond_shore", "off": Vector3(-3, 0, -2), "look": Vector3(54, -0.5, 23)},
+			{"name": "creek", "pos": Vector3(59.0, 0, -6.0), "ground": true, "look": Vector3(67, -1, -22)},
+			{"name": "house_from_pasture", "pos": Vector3(-40, 0, 36), "ground": true, "look": Vector3(0, 3, 0)},
+			{"name": "lane", "at": "drive_120", "look_at": "drive_180"},
+			{"name": "lane_back", "at": "drive_60", "look": Vector3(2, 4, 0)},
+			{"name": "gate", "at": "gate_in", "off": Vector3(-0.6, 0, -5.0), "look_at": "gate_out", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "road", "at": "road", "look_at": "road_east", "look_off": Vector3(0, 1.4, 0)},
+			{"name": "barn_inside", "at": "barn_door_in", "look_at": "barn_aisle_n", "look_off": Vector3(0, 2.2, 0), "setup": "barn_lit"},
+			{"name": "barn_stalls", "at": "barn_aisle_n", "off": Vector3(0.8, 0, 1.5), "look_at": "barn_side_in", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "barn_east", "at": "barn_aisle", "off": Vector3(-1.0, 0, 2.5), "look_at": "barn_bales", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "barn_bench", "at": "barn_door_in", "off": Vector3(1.5, 0, -2.5), "look_at": "barn_bench", "look_off": Vector3(1.5, 1.3, 0)},
+			{"name": "barn_loft", "at": "barn_stairs_top", "off": Vector3(-0.6, 0, -1.2), "look_at": "barn_roost", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "barn_roost", "at": "barn_loft_west", "off": Vector3(0.6, 0, 2.0), "look_at": "barn_roost", "look_off": Vector3(-1.2, 0.2, 2.0)},
+			{"name": "barn_loft_north", "at": "barn_loft_west", "look_at": "barn_loft", "look_off": Vector3(0, 1.8, -3.0)},
+			{"name": "shed_inside", "at": "shed_front", "off": Vector3(-2.5, 0, 0), "look_at": "shed_walt", "look_off": Vector3(0, 1.2, 3.0)},
+			{"name": "barn_dark", "at": "barn_door_in", "look_at": "barn_perch", "look_off": Vector3(0, 0.5, 0), "setup": "dark"},
+			{"name": "loft_dark", "at": "barn_loft", "look_at": "barn_roost", "look_off": Vector3(0, 0.6, 0)},
+			{"name": "in_corn", "at": "corn_deep", "look": Vector3(-48, 1.6, -72)},
+			{"name": "yard_blackout", "pos": Vector3(9.0, 0, 6.0), "ground": true, "look": Vector3(34, 5, -32), "setup": "blackout"},
+			{"name": "lane_blackout", "at": "drive_240", "look_at": "drive_300"},
+			{"name": "road_dawn", "at": "road", "off": Vector3(0, 0, 1.5), "look": Vector3(4, 6, 300), "setup": "dawn"},
+			{"name": "day_overview", "pos": Vector3(-55, 42, 75), "look": Vector3(15, 0, -25), "setup": "night,day", "frames": 6},
+			{"name": "day_ne", "pos": Vector3(75, 36, -85), "look": Vector3(20, 0, -20), "frames": 6},
+			{"name": "day_barn", "pos": Vector3(20, 0, -12), "ground": true, "look": Vector3(34, 4, -32)},
+			{"name": "day_barn_in", "at": "barn_door_in", "look_at": "barn_aisle_n", "look_off": Vector3(0, 2.6, 0)},
+			{"name": "day_loft", "at": "barn_stairs_top", "off": Vector3(-0.6, 0, -1.2), "look_at": "barn_roost", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "day_shed", "pos": Vector3(-17.0, 0, 9.0), "ground": true, "look": Vector3(-30, 1.6, 5.5)},
+			{"name": "day_coop", "pos": Vector3(25.5, 0, -1.0), "ground": true, "look": Vector3(23.5, 0.9, -8)},
+			{"name": "day_gate", "at": "gate_in", "off": Vector3(-0.6, 0, -5.0), "look_at": "gate_out", "look_off": Vector3(0, 1.0, 0)},
+			{"name": "day_lane", "pos": Vector3(4, 30, 60), "look": Vector3(4, 0, 200), "frames": 6},
 		],
 	},
 	"title": {

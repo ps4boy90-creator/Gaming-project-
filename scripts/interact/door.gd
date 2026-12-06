@@ -57,6 +57,27 @@ static func make(parent: Node3D, hinge: Vector3, w: float, h: float, yaw_deg: fl
 	return d
 
 
+## A door with collision but no leaf mesh: the caller adds its own visuals as children
+## (stall gates, the stock gate, barn doors). Local +X runs along the leaf from the hinge.
+static func make_bare(parent: Node3D, hinge: Vector3, w: float, h: float, yaw_deg: float,
+		id := "", thickness := 0.06, surface := "wood") -> Door:
+	var d := Door.new()
+	d.door_id = id
+	d.name = "Door_" + (id if id != "" else str(parent.get_child_count()))
+	d.width = w
+	d.height = h
+	d.position = hinge
+	d._base_yaw = deg_to_rad(yaw_deg)
+	d.rotation.y = d._base_yaw
+	d.collision_layer = 1 | 4
+	d.collision_mask = 0
+	d.sync_to_physics = false
+	d.set_meta("surface", surface)
+	Build.add_box_shape(d, Vector3(w * 0.5, h * 0.5, 0), Vector3(w, h, thickness))
+	parent.add_child(d)
+	return d
+
+
 func get_prompt() -> String:
 	if locked:
 		if key_item != "" and Game.has_item(key_item):

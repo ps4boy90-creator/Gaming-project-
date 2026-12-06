@@ -43,10 +43,51 @@ colour, OpenGL normal and roughness maps kept). License: https://creativecommons
 | `assets/textures/leather/` | Leather037 | https://ambientcg.com/a/Leather037 |
 | `assets/textures/metal/` | Metal032 | https://ambientcg.com/a/Metal032 |
 
+### 3D models (CC0 1.0 Universal)
+Converted to GLB at real-world scale (origin on the ground, facing +Z); details of every
+change are in `assets/models/MANIFEST.md`.
+
+| File | Pack | Author | Source |
+|---|---|---|---|
+| `assets/models/man.glb`, `woman.glb`, `girl.glb` | Animated Characters Protagonists 1.2 | Kenney (kenney.nl) | https://opengameart.org/content/animated-characters-protagonists |
+| `assets/models/pickup.glb`, `tractor.glb` | Car Kit 3.1 | Kenney (kenney.nl) | https://opengameart.org/content/car-kit |
+| `assets/models/dog.glb` | Animated Animales Low Poly (Animal Pack Vol. 2) | Quaternius | https://opengameart.org/content/animated-animales-low-poly |
+| `assets/models/cow.glb` | LowPoly Animated Farm Animal Pack | Quaternius | https://opengameart.org/content/lowpoly-animated-farm-animal-pack |
+| `assets/models/chicken.glb` | Chicken (animated) | CDmir (Čestmír Dammer), texture derived from photos by Rick Hoppmann | https://opengameart.org/content/chicken-animated |
+
+### Recorded sounds — freesound.org (all Creative Commons 0)
+Files in `assets/audio_ext/` (cut, mono, level-matched; see `assets/audio_ext/MANIFEST.md`).
+A file here replaces the procedural sound with the same id; credit is not required under
+CC0 and is given anyway.
+
+| Sound ids | Source recording | Author | Source |
+|---|---|---|---|
+| `dog_bark_01`, `dog_bark_02`, `dog_bark_03` | Large Dog Barking | Sheyvan | https://freesound.org/people/Sheyvan/sounds/522921/ |
+| `dog_whine_01` | Dog Whine 5.wav | esperri | https://freesound.org/people/esperri/sounds/118970/ |
+| `cow_moo_01`, `cow_moo_02` | Cow moos | JosephSardin | https://freesound.org/people/JosephSardin/sounds/177253/ |
+| `cow_moo_03` | Cow mooing in south of France (Limousin) | felix.blume | https://freesound.org/people/felix.blume/sounds/163727/ |
+| `cow_panic_01`, `cow_panic_02` | Cow Scream | gibarroule | https://freesound.org/people/gibarroule/sounds/365134/ |
+| `chicken_cluck_01`, `chicken_cluck_02`, `chicken_cluck_03`, `chicken_cluck_04` | Chicken clucking | Breviceps | https://freesound.org/people/Breviceps/sounds/456803/ |
+| `amb_chicken_panic_loop` | R01-60-Agitated Chickens in Hen House.wav | craigsmith | https://freesound.org/people/craigsmith/sounds/479594/ |
+| `amb_dog_growl_loop` | dog growls.wav | klangfabrik | https://freesound.org/people/klangfabrik/sounds/434049/ |
+| `amb_crickets_loop` | Cricket chirping | GB01 | https://freesound.org/people/GB01/sounds/530477/ |
+| `amb_crickets_field_loop` | AMBIENCE NIGHT FIELD CRICKET 01.wav | sengjinn | https://freesound.org/people/sengjinn/sounds/175020/ |
+| `amb_wind_loop` | vent nocturne dans les arbres.wav | philippe b | https://freesound.org/people/philippe%20b/sounds/37873/ |
+| `owl_hoot` | Owl Hoot | Breviceps | https://freesound.org/people/Breviceps/sounds/465697/ |
+| `shotgun_blast` | 20 gauge shotgun gunshot | michorvath | https://freesound.org/people/michorvath/sounds/427595/ |
+| `door_open_01` | Opening a creaking door | Ryding | https://freesound.org/people/Ryding/sounds/125957/ |
+| `door_close_01` | Door slamming hard | NachtmahrTV | https://freesound.org/people/NachtmahrTV/sounds/571797/ |
+| `glass_break` | Glass Break | unfa | https://freesound.org/people/unfa/sounds/221528/ |
+| `creak_wood_01`, `creak_wood_02`, `creak_wood_03`, `creak_wood_04` | Creaking Wood 4 Steps | Rudmer_Rotteveel | https://freesound.org/people/Rudmer_Rotteveel/sounds/502507/ |
+| `step_wood_01`, `step_wood_02`, `step_wood_03`, `step_wood_04`, `step_wood_05` | Footsteps on hollow wood | florianreichelt | https://freesound.org/people/florianreichelt/sounds/459970/ |
+| `step_gravel_01`, `step_gravel_02`, `step_gravel_03`, `step_gravel_04`, `step_gravel_05` | Footsteps_Boots_Gritty_Ground_(Gravel).wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/530589/ |
+| `truck_starter_fail` | cranks-but-not-start.mp3 | drdeath666 | https://freesound.org/people/drdeath666/sounds/687447/ |
+
 ## Generated in this repository (original, no external source)
 - `assets/audio/*.ogg` + `manifest.json` — every sound effect and ambience bed, synthesised
   by `tools/gen_audio.py` (numpy only, fixed seeds).
 - `assets/textures/gen/*` and `assets/textures/wallpaper/` — drawings, calendar, mail,
   photos, book spines, rug, quilt, curtains, clock face, labels, signs, plants and decals,
   drawn by `tools/gen_textures.py`.
-- All geometry (house, furniture, props) is built from primitives in `scripts/world/`.
+- All geometry except the models listed above (house, barn, outbuildings, furniture,
+  props, terrain, vegetation cards) is built in code in `scripts/world/`.

@@ -100,7 +100,7 @@ func _ready() -> void:
 	cam.current = true
 	head.add_child(cam)
 	# flashlight
-	flashlight = ElectricLight.make(cam, Vector3(0.18, -0.16, -0.1), Color(0.96, 0.93, 0.82), 8.0, 26.0,
+	flashlight = ElectricLight.make(cam, Vector3(0.18, -0.16, -0.1), Color(0.96, 0.93, 0.82), 10.0, 28.0,
 		"flashlight", "handheld", true, true)
 	flashlight.needs_mains = false
 	flashlight.switched_on = false
@@ -109,7 +109,7 @@ func _ready() -> void:
 	sp.rotation = Vector3.ZERO
 	sp.spot_angle = 27.0
 	sp.spot_angle_attenuation = 0.5
-	sp.spot_attenuation = 1.0
+	sp.spot_attenuation = 0.8
 	sp.light_projector = _flashlight_cookie()
 	sp.light_volumetric_fog_energy = 2.5
 	sp.shadow_bias = 0.04
@@ -437,7 +437,7 @@ func _update_flashlight(delta: float) -> void:
 		else:
 			set_flashlight(false)
 			return
-	var base := 8.0 * (0.35 + 0.65 * smoothstep(0.0, 0.18, battery))
+	var base := 10.0 * (0.35 + 0.65 * smoothstep(0.0, 0.18, battery))
 	flashlight.base_energy = base
 	# it interferes with anything electric when it is close
 	var prox := 0.0

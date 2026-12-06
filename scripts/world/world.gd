@@ -1,35 +1,79 @@
 extends Node3D
-## The Harlan farm. Builds everything in code: environment, ground, house (and from M3 the
-## outbuildings, fields and road). Story and AI attach to the references kept here.
+## The Harlan farm. Builds everything in code: sky and fog, terrain, the house, the
+## outbuildings, fields, lane and road. Story and AI attach to the references kept here.
 
 var player: Player
 var house: Dictionary
+var farm: Dictionary
+var terrain: Dictionary
 var env: Environment
 var moon: DirectionalLight3D
+var sky_mat: ShaderMaterial
+var _clock := 0.0
+var _clock_tick := 0.0
+var _base_fog := 0.0
+
+## The colour distance fades to. The sky's horizon band uses the same value so far
+## things sink into it instead of standing out against it.
+const FOG_NIGHT := Color(0.03, 0.044, 0.054)
+const MOON_NIGHT := 0.36
+const AMBIENT_NIGHT := 0.13
+const FOG_DAWN := Color(0.2, 0.21, 0.21)
 
 
 func _ready() -> void:
 	Game.world = self
 	Power.reset()
 	_environment()
-	_ground()
+	terrain = Terrain.build(self)
 	house = House.build(self)
+	farm = Farm.build(self)
+	_fog_volumes()
 	_wire_house()
 	player = Player.new()
 	add_child(player)
 	player.teleport(House.POINTS["kitchen"] + Vector3(0, 0.05, 0), -90.0)
 	Hud.set_gameplay(true)
 	Hud.debug_provider = _debug_text
+	Settings.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+func _process(delta: float) -> void:
+	# the sky's clock is stepped a few times a second: cloud drift is slow, and a steady
+	# uniform keeps the sky from being re-rendered every frame
+	_clock += delta
+	_clock_tick += delta
+	if _clock_tick > 0.12:
+		_clock_tick = 0.0
+		sky_mat.set_shader_parameter("clock", _clock)
 
 
 func _environment() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.006, 0.01, 0.014)
+	var sky := Sky.new()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky.gdshader")
+	var n := NoiseTexture2D.new()
+	n.width = 512
+	n.height = 512
+	n.seamless = true
+	var fn := FastNoiseLite.new()
+	fn.seed = 3
+	fn.frequency = 0.008
+	fn.fractal_octaves = 5
+	n.noise = fn
+	sky_mat.set_shader_parameter("noise_tex", n)
+	sky_mat.set_shader_parameter("horizon", FOG_NIGHT)
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.32, 0.42, 0.48)
-	env.ambient_light_energy = 0.1
+	env.ambient_light_energy = AMBIENT_NIGHT
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.4
@@ -40,34 +84,96 @@ func _environment() -> void:
 	env.ssao_enabled = true
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 1.6
+	# distance haze everywhere, thicker in the low ground
+	env.fog_enabled = true
+	env.fog_light_color = FOG_NIGHT
+	env.fog_light_energy = 1.0
+	env.fog_sun_scatter = 0.05
+	env.fog_density = 0.0075
+	env.fog_sky_affect = 0.0
+	env.fog_height = 1.5
+	env.fog_height_density = 0.02
+	_base_fog = env.fog_density
+	# volumetric fog close in: flashlight beam, moon shafts, the yard light's cone
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_albedo = Color(0.82, 0.88, 0.92)
+	env.volumetric_fog_emission = FOG_NIGHT
+	env.volumetric_fog_emission_energy = 0.5
+	env.volumetric_fog_anisotropy = 0.45
+	env.volumetric_fog_length = 90.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_temporal_reprojection_enabled = true
 	we.environment = env
 	add_child(we)
 	moon = DirectionalLight3D.new()
 	moon.name = "Moon"
 	moon.light_color = Build.MOON
-	moon.light_energy = 0.22
-	moon.rotation_degrees = Vector3(-38, 140, 0)
+	moon.light_energy = MOON_NIGHT
+	# low in the north-east: over the barn as seen from the yard
+	moon.rotation_degrees = Vector3(-27, 142, 0)
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 90.0
+	moon.directional_shadow_max_distance = 110.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	moon.light_angular_distance = 0.6
+	moon.light_volumetric_fog_energy = 0.3
 	add_child(moon)
 
 
-## Flat placeholder ground with the cellar and bulkhead left open (M3 replaces it).
-func _ground() -> void:
-	var g := Kit.new(self, "Ground", Vector3.ZERO, 0.0, "grass")
-	var m := Build.mat("grass", Color(0.55, 0.6, 0.5), 0.35)
-	var e := 80.0
-	var rects := [
-		[-e, -6.15, -e, e], [-6.15, e, -e, -4.65], [-6.15, e, 4.65, e],
-		[6.15, e, -4.65, -1.75], [6.15, e, -0.25, 4.65], [9.85, e, -1.75, -0.25],
+## Local fog: none inside the house, pooled mist over the field, the pond and along the lane.
+func _fog_volumes() -> void:
+	var clear := FogMaterial.new()
+	clear.density = -1.0
+	_fog_box("FogClear_House", Vector3(0, 3.4, 0), Vector3(12.2, 12.0, 9.2), clear)
+	var mist := FogMaterial.new()
+	mist.density = 0.022
+	mist.albedo = Color(0.8, 0.86, 0.9)
+	mist.height_falloff = 1.2
+	mist.edge_fade = 0.6
+	var spots := [
+		[Vector3(-46.0, 0.0, -58.0), Vector3(54.0, 5.0, 38.0)],     # standing corn
+		[Vector3(-2.0, 0.0, -58.0), Vector3(40.0, 3.0, 34.0)],      # stubble
+		[Vector3(Terrain.POND.x, -0.4, Terrain.POND.y), Vector3(34.0, 4.0, 34.0)],
+		[Vector3(-44.0, 0.0, 40.0), Vector3(56.0, 3.5, 50.0)],      # south-west pasture
 	]
-	for r in rects:
-		var x0 := float(r[0])
-		var x1 := float(r[1])
-		var z0 := float(r[2])
-		var z1 := float(r[3])
-		g.box(Vector3((x0 + x1) * 0.5, -0.25, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.5, z1 - z0), m)
+	for s in spots:
+		var c: Vector3 = s[0]
+		_fog_box("Mist", Vector3(c.x, Terrain.height(c.x, c.z) + c.y + (s[1] as Vector3).y * 0.5 - 0.5, c.z), s[1], mist)
+	var z := 90.0
+	while z < Terrain.ROAD_Z:
+		var x := Terrain.drive_x(z)
+		_fog_box("Mist_Lane", Vector3(x, Terrain.height(x, z) + 1.6, z), Vector3(70.0, 4.2, 46.0), mist)
+		z += 44.0
+
+
+func _fog_box(node_name: String, pos: Vector3, size: Vector3, mat: FogMaterial) -> void:
+	var fv := FogVolume.new()
+	fv.name = node_name
+	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	fv.size = size
+	fv.material = mat
+	fv.position = pos
+	add_child(fv)
+
+
+func _apply_quality() -> void:
+	var q := int(Settings.get_v("quality"))
+	env.volumetric_fog_enabled = q >= 1
+	env.fog_density = _base_fog * (1.5 if q == 0 else 1.0)
+	env.ssao_enabled = q >= 1
+	moon.directional_shadow_mode = (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 0
+		else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
+
+
+## First gray light (0 = night, 1 = dawn), used by the last beat.
+func set_dawn(t: float) -> void:
+	sky_mat.set_shader_parameter("dawn", t)
+	env.ambient_light_energy = lerpf(AMBIENT_NIGHT, 0.42, t)
+	env.fog_light_color = FOG_NIGHT.lerp(FOG_DAWN, t)
+	env.volumetric_fog_emission = FOG_NIGHT.lerp(FOG_DAWN, t)
+	moon.light_energy = lerpf(MOON_NIGHT, 0.06, t)
 
 
 func _wire_house() -> void:
@@ -90,16 +196,34 @@ func _wire_house() -> void:
 		NoiseSys.emit_kind(tv_use.global_position, "switch")
 
 
-func surface_at(_pos: Vector3) -> String:
-	return "grass"
+func surface_at(pos: Vector3) -> String:
+	return Terrain.surface_at(pos.x, pos.z)
 
 
 func light(id: String) -> ElectricLight:
-	return house["lights"].get(id)
+	var l: ElectricLight = house["lights"].get(id)
+	return l if l != null else farm["lights"].get(id)
 
 
 func door(id: String) -> Door:
-	return house["doors"].get(id)
+	var d: Door = house["doors"].get(id)
+	return d if d != null else farm["doors"].get(id)
+
+
+func hide_spot(id: String) -> HideSpot:
+	var h: HideSpot = house["hides"].get(id)
+	return h if h != null else farm["hides"].get(id)
+
+
+## Named standing point (feet position, world space): house first, then the farm.
+func point(id: String) -> Vector3:
+	if House.POINTS.has(id):
+		return House.POINTS[id]
+	return farm["points"].get(id, Vector3.ZERO)
+
+
+func has_point(id: String) -> bool:
+	return House.POINTS.has(id) or farm["points"].has(id)
 
 
 func _debug_text() -> String:
@@ -118,7 +242,25 @@ func debug_setup(what: String) -> void:
 				Power.set_breaker(true)
 				for id in house["lights"].keys():
 					light(id).set_on(id in ["kitchen", "hall", "living_lamp", "tv", "porch", "up_hall", "kids", "nightlight"])
+				for id in farm["lights"].keys():
+					light(id).set_on(id == "barn_yard")
 				player.set_flashlight(false, true)
+			"barn_lit":
+				for id in ["barn_a", "barn_b", "barn_c", "barn_loft", "shed"]:
+					light(id).set_on(true)
+			"night":
+				env.ambient_light_energy = AMBIENT_NIGHT
+				moon.light_energy = MOON_NIGHT
+				moon.light_color = Build.MOON
+				env.background_mode = Environment.BG_SKY
+				env.fog_enabled = true
+				env.volumetric_fog_enabled = int(Settings.get_v("quality")) >= 1
+				set_dawn(0.0)
+			"dawn":
+				set_dawn(1.0)
+			"flashlight":
+				Game.add_item("flashlight")
+				player.set_flashlight(true, true)
 			"all_on":
 				Power.set_grid(true)
 				Power.set_breaker(true)
@@ -130,7 +272,10 @@ func debug_setup(what: String) -> void:
 				player.set_flashlight(true, true)
 			"day":
 				env.ambient_light_energy = 1.0
+				env.background_mode = Environment.BG_COLOR
 				env.background_color = Color(0.5, 0.6, 0.7)
+				env.fog_enabled = false
+				env.volumetric_fog_enabled = false
 				moon.light_energy = 1.6
 				moon.light_color = Color.WHITE
 			"blackout":

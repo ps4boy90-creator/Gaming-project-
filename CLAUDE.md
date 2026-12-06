@@ -36,7 +36,7 @@ survivor (Eli). Fear comes from atmosphere, sound and dread. Full plan: `docs/de
 tools/import.sh            # import assets (needed after adding/changing assets)
 tools/smoke.sh             # load every scene, fail on any error/warning
 tools/screenshots.sh [set] # capture fixed camera positions into build/screenshots/
-tools/autoplay.sh [ending] # scripted critical-path run: best | partial | worst | all
+tools/autoplay.sh [mode]   # systems | house | farm | best | partial | worst | all
 tools/perf.sh              # frame/draw-call profile at fixed camera positions
 python3 tools/gen_audio.py     # regenerate procedural audio
 python3 tools/gen_textures.py  # regenerate procedural textures (drawings, calendar, corn…)
@@ -51,12 +51,13 @@ scenes/            thin .tscn wrappers (main, title, world, test_room, ending)
 scripts/autoload/  Settings, Game, NoiseSys, Sfx, Narration, Power, Hud
 scripts/player/    controller, flashlight, inventory, hiding
 scripts/interact/  Interactable base + door, drawer, switch, pickup, hide spot, props
-scripts/world/     Build helpers, house/farm/barn builders, props, sky
+scripts/world/     Build helpers, terrain, house/farm/barn builders, props
 scripts/ai/        Mothman, tension director, waypoint graph, family + animals
 scripts/story/     Story beats, checkpoints, endings
 scripts/ui/        HUD, phone, watch, menus, title
 shaders/           vhs post-process, sky, water, eyeshine, tv static
-assets/            textures (CC0 PBR + generated), audio (procedural), models
+assets/            textures (CC0 PBR + generated), audio (procedural), audio_ext (CC0
+                   recordings that override procedural ids), models (CC0 .glb)
 narration/         lines.json (source of truth), script.md, audio/<LINE_ID>.wav
 tools/             smoke test, screenshots, autoplay, perf, generators
 docs/              design.md, progress.md, placeholders.md

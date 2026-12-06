@@ -2,6 +2,7 @@ extends Node
 ## Autoplay harness entry point.
 ##   --autoplay=systems            core-systems check in the gray-box test room
 ##   --autoplay=house              walk-through of the farmhouse (points, stairs, doors, hiding)
+##   --autoplay=farm               walk-through of the exterior (barn, shed, lane, fences, bounds)
 ##   --autoplay=best|partial|worst scripted critical path to that ending
 ##   --autoplay=all                all three endings back to back
 
@@ -11,7 +12,7 @@ var checks := 0
 
 func _ready() -> void:
 	var mode := String(Game.args.get("autoplay", "all"))
-	if mode == "systems" or mode == "house":
+	if mode in ["systems", "house", "farm"]:
 		var t: Node = load("res://tools/autoplay_%s.gd" % mode).new()
 		add_child(t)
 		await t.call("run", self)
@@ -61,6 +62,32 @@ func hold(action: String, frames_n: int) -> void:
 	await physics(frames_n)
 	Input.action_release(action)
 	await physics(2)
+
+
+## Walk (or sprint) in a straight line toward a point, steering every frame.
+## Returns true when the player gets within `radius` (horizontal) before `max_frames`.
+func walk_to(target: Vector3, max_frames := 1200, radius := 0.45, sprint := false) -> bool:
+	var p: Player = Game.player
+	Input.action_press("move_forward")
+	if sprint:
+		Input.action_press("sprint")
+	var ok := false
+	for i in max_frames:
+		var d := target - p.global_position
+		d.y = 0.0
+		if d.length() < radius:
+			ok = true
+			break
+		p.yaw = atan2(-d.x, -d.z)
+		p.pitch = 0.0
+		p._apply_look()
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	await physics(2)
+	if not ok:
+		print("[autoplay]   (walk_to %s stopped at %s)" % [target, p.global_position])
+	return ok
 
 
 ## Aim the player at a node/point and press interact.

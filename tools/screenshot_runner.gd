@@ -41,14 +41,23 @@ func _take(set_name: String, shot: Dictionary) -> void:
 	var p := Game.player
 	if shot.has("setup") and Game.world != null and Game.world.has_method("debug_setup"):
 		await Game.world.call("debug_setup", String(shot["setup"]))
-	if p != null and shot.has("pos"):
-		p.call("teleport", shot["pos"], 0.0)
+	var w := Game.world
+	if p != null and (shot.has("pos") or shot.has("at")):
+		var pos: Vector3 = shot.get("pos", Vector3.ZERO)
+		if shot.has("at"):
+			pos = (w.call("point", String(shot["at"])) as Vector3) + (shot.get("off", Vector3.ZERO) as Vector3)
+		if bool(shot.get("ground", false)):
+			pos.y += Terrain.height(pos.x, pos.z)
+		p.call("teleport", pos + Vector3(0, 0.05, 0) if shot.has("at") or shot.has("ground") else pos, 0.0)
 		p.set("control_locked", true)
 		p.set("crouching", bool(shot.get("crouch", false)))
 		await get_tree().physics_frame
 		await get_tree().process_frame
 		if shot.has("look"):
 			await p.call("look_at_point", shot["look"], 0.0)
+		elif shot.has("look_at"):
+			var tgt: Vector3 = (w.call("point", String(shot["look_at"])) as Vector3) + (shot.get("look_off", Vector3(0, 1.2, 0)) as Vector3)
+			await p.call("look_at_point", tgt, 0.0)
 	if String(shot.get("setup_hud", "")) == "settings":
 		Hud.open_settings()
 	if shot.has("fov") and p != null:

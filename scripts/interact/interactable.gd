@@ -5,7 +5,11 @@ extends StaticBody3D
 signal used(player: Node)
 
 var prompt := "Use"
-var enabled := true
+## A disabled one has no collision at all, so it never blocks the interact ray.
+var enabled := true:
+	set(v):
+		enabled = v
+		collision_layer = 4 if v else 0
 var one_shot := false
 var on_use: Callable
 ## Optional dynamic prompt: Callable() -> String ("" hides the prompt).

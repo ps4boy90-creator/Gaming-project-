@@ -460,33 +460,48 @@ def road_sign():
 
 def corn():
     rng = random.Random(201)
-    w, h = 256, 512
+    w, h = 512, 1024
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    stalk = (150, 132, 78, 255)
+    stalk = (132, 118, 72, 255)
     cx = w // 2
-    pts = [(cx + math.sin(y / 70.0) * 5, y) for y in range(h, 20, -8)]
-    d.line(pts, fill=stalk, width=9)
-    for y in range(h - 50, 60, -44):
-        for side in (-1, 1):
-            if rng.random() < 0.15:
-                continue
-            ln = rng.uniform(70, 118)
-            droop = rng.uniform(30, 90)
-            leaf = []
-            for k in range(13):
-                t = k / 12
-                leaf.append((cx + side * ln * t, y - 34 * math.sin(t * math.pi * 0.6) + droop * t * t))
-            col = rng.choice([(168, 148, 86, 255), (140, 122, 70, 255), (120, 110, 60, 255), (176, 160, 100, 255)])
-            for k in range(len(leaf) - 1):
-                wd = int(13 * math.sin((k + 0.5) / 12 * math.pi) + 2)
-                d.line([leaf[k], leaf[k + 1]], fill=col, width=wd)
-    d.ellipse([cx + 4, 220, cx + 30, 300], fill=(176, 150, 70, 255))            # an ear left on the stalk
-    for k in range(7):                                                            # tassel
-        a = math.radians(-90 + (k - 3) * 16)
-        d.line([(cx, 30), (cx + math.cos(a) * 34, 30 + math.sin(a) * 34)], fill=(160, 140, 90, 255), width=3)
+
+    def sx(y):
+        return cx + math.sin(y / 140.0) * 9
+
+    d.line([(sx(y), y) for y in range(h, 50, -10)], fill=stalk, width=13)
+    for y in range(120, h, 86):                                  # nodes
+        d.ellipse([sx(y) - 9, y - 5, sx(y) + 9, y + 5], fill=(112, 98, 60, 255))
+    # long narrow blades, alternating sides, arching up and then drooping
+    side = 1
+    for y in range(h - 110, 110, -72):
+        side = -side
+        if rng.random() < 0.1:
+            continue
+        ln = rng.uniform(150, 235)
+        rise = rng.uniform(40, 95)
+        droop = rng.uniform(90, 230)
+        wid = rng.uniform(15, 24)
+        col = rng.choice([(150, 134, 80), (126, 112, 66), (108, 100, 58), (160, 146, 94), (118, 96, 56)])
+        top, bot, mid = [], [], []
+        for k in range(17):
+            t = k / 16
+            x = sx(y) + side * ln * t
+            yy = y - rise * math.sin(t * math.pi * 0.55) + droop * t * t
+            half = wid * math.sin(min(t * 1.25 + 0.08, 1.0) * math.pi) ** 0.8 * 0.5 + 1.0
+            top.append((x, yy - half))
+            bot.append((x, yy + half))
+            mid.append((x, yy))
+        d.polygon(top + bot[::-1], fill=col + (255,))
+        d.line(mid, fill=(min(col[0] + 34, 255), min(col[1] + 30, 255), min(col[2] + 22, 255), 255), width=2)
+    d.ellipse([cx + 6, 470, cx + 44, 610], fill=(150, 128, 70, 255))           # an ear left on the stalk
+    d.line([(cx + 26, 470), (cx + 40, 430), (cx + 52, 446)], fill=(96, 74, 44, 255), width=4)   # dry silk
+    for k in range(9):                                                            # tassel
+        a = math.radians(-90 + (k - 4) * 14)
+        d.line([(sx(60), 60), (sx(60) + math.cos(a) * 62, 60 + math.sin(a) * 62)], fill=(140, 122, 80, 255), width=4)
     arr = np.array(im).astype(np.float32)
-    shade = np.random.default_rng(202).uniform(0.78, 1.08, (h, w, 1))
+    rs = np.random.default_rng(202)
+    shade = np.repeat(np.repeat(rs.uniform(0.74, 1.08, (h // 4, w // 4, 1)), 4, axis=0), 4, axis=1)
     arr[..., :3] *= shade
     im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
     save(im, "corn.png")
@@ -520,16 +535,17 @@ def branch(d, x, y, ang, ln, wd, rng, depth, col, leaves):
 
 
 def trees():
-    for i, (seed, leaves, spread) in enumerate([(301, 0.35, 0.0), (302, 0.1, 0.2), (303, 0.6, -0.1)]):
+    # autumn hardwoods: mostly bare, ragged clumps of dead leaves still hanging on
+    for i, (seed, leaves, spread, limbs) in enumerate([(301, 0.55, 0.0, 5), (302, 0.3, 0.2, 5), (303, 0.75, -0.1, 6)]):
         rng = random.Random(seed)
         s = 512
         im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         col = (26, 20, 16, 255)
         d.line([(s / 2, s), (s / 2 + spread * 20, s * 0.62)], fill=col, width=20)
-        for k in range(4):
-            branch(d, s / 2 + spread * 20, s * (0.64 - k * 0.03), -math.pi / 2 + rng.uniform(-0.9, 0.9) + spread,
-                   s * 0.2, 12, rng, 7, col, leaves)
+        for k in range(limbs):
+            branch(d, s / 2 + spread * 20, s * (0.66 - k * 0.03), -math.pi / 2 + rng.uniform(-1.0, 1.0) + spread,
+                   s * 0.19, 13, rng, 8, col, leaves)
         save(im, f"tree_{i + 1}.png")
     # a conifer
     rng = random.Random(310)
@@ -537,11 +553,74 @@ def trees():
     im = Image.new("RGBA", (256, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.line([(128, s), (128, 30)], fill=(24, 18, 14, 255), width=10)
-    for y in range(40, s - 50, 9):
-        half = 10 + (y - 40) * 0.22 + rng.uniform(-10, 10)
+    for y in range(40, s - 50, 7):
+        half = 10 + (y - 40) * 0.24 + rng.uniform(-12, 12)
         for side in (-1, 1):
-            d.line([(128, y), (128 + side * half, y + 16 + rng.uniform(-4, 8))], fill=(16, 26, 18, 255), width=6)
+            d.line([(128, y), (128 + side * half, y + 18 + rng.uniform(-4, 8))], fill=(14, 22, 16, 255), width=8)
     save(im, "tree_pine.png")
+
+
+def treeline():
+    # a wall of woods as one dark silhouette; wraps horizontally
+    rng = random.Random(350)
+    w, h = 1024, 256
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    body = (9, 12, 11, 255)
+
+    def wrap(fn, x, *a):
+        for ox in (-w, 0, w):
+            fn(x + ox, *a)
+
+    d.rectangle([0, int(h * 0.55), w, h], fill=body)
+
+    def crown(x, top, rad):
+        for _ in range(7):
+            cx = x + rng.uniform(-rad, rad) * 0.7
+            cy = top + rng.uniform(0, rad)
+            r = rad * rng.uniform(0.4, 0.75)
+            d.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 0.8], fill=body)
+        d.rectangle([x - rad * 0.5, top + rad * 0.6, x + rad * 0.5, h], fill=body)
+
+    def pine(x, top, half):
+        d.polygon([(x, top), (x - half, h * 0.75), (x + half, h * 0.75)], fill=(7, 11, 10, 255))
+        for y in range(int(top), int(h * 0.75), 9):
+            hw = half * (y - top) / (h * 0.75 - top) + rng.uniform(0, 6)
+            d.line([(x - hw, y + 5), (x + hw, y + 5)], fill=(7, 11, 10, 255), width=3)
+
+    def bare(x, top):
+        d.line([(x, h * 0.6), (x, top + 30)], fill=body, width=5)
+        for _ in range(3):
+            branch(d, x, top + 40 + rng.uniform(0, 30), -math.pi / 2 + rng.uniform(-0.8, 0.8), 34, 4, rng, 6, body, 0.0)
+
+    x = 0
+    while x < w:
+        r = rng.random()
+        if r < 0.5:
+            wrap(crown, x, rng.uniform(30, 90), rng.uniform(26, 48))
+        elif r < 0.8:
+            wrap(pine, x, rng.uniform(8, 70), rng.uniform(16, 30))
+        else:
+            wrap(bare, x, rng.uniform(10, 60))
+        x += rng.uniform(14, 34)
+    save(im, "treeline.png")
+
+
+def chicken_wire():
+    # hexagonal netting, tiles in both directions
+    s = 256
+    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    col = (150, 152, 150, 235)
+    cw, ch = s / 4, s / 4
+    for row in range(-1, 9):
+        for c in range(-1, 6):
+            x0 = c * cw + (cw / 2 if row % 2 else 0)
+            y0 = row * ch / 2
+            pts = [(x0, y0), (x0 + cw / 2, y0 + ch * 0.18), (x0 + cw / 2, y0 + ch * 0.5), (x0, y0 + ch * 0.68)]
+            d.line(pts[:3], fill=col, width=2)
+            d.line([(x0 + cw / 2, y0 + ch * 0.18), (x0 + cw, y0)], fill=col, width=2)
+    save(im, "chicken_wire.png")
 
 
 def grass_tuft():
@@ -595,7 +674,7 @@ def window_grime():
 def main():
     for fn in (wallpaper, calendar, drawing_family, drawing_barn, drawing_tall_man, drawing_bird, mail,
                newspaper, photos, books, rug, quilt, curtain, clock_face, notes, feed_label, mailbox_name,
-               road_sign, corn, trees, grass_tuft, claw_marks, down_tuft, window_grime):
+               road_sign, corn, trees, treeline, chicken_wire, grass_tuft, claw_marks, down_tuft, window_grime):
         fn()
         print("generated", fn.__name__)
 
