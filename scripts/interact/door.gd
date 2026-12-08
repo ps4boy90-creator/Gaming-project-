@@ -146,6 +146,21 @@ func _blocked_by_player() -> bool:
 	return d.length() < 0.55
 
 
+## Clearance between the leaf at `angle` and the player's body (negative = overlapping).
+func _player_gap(angle: float) -> float:
+	var p := Game.player
+	if p == null or p.is_hidden():
+		return INF
+	var rel := p.global_position - global_position
+	if rel.y > height or rel.y < -Player.HEIGHT_STAND:
+		return INF
+	var yaw := get_parent_node_3d().global_rotation.y + _base_yaw + angle
+	var dir := Vector3(1, 0, 0).rotated(Vector3.UP, yaw)
+	var along := clampf(rel.x * dir.x + rel.z * dir.z, 0.0, width)
+	var off := Vector2(rel.x - dir.x * along, rel.z - dir.z * along).length()
+	return off - Player.RADIUS - 0.06
+
+
 func _physics_process(delta: float) -> void:
 	if is_equal_approx(_angle, _target):
 		return
@@ -153,7 +168,13 @@ func _physics_process(delta: float) -> void:
 	var k := 38.0
 	var c := 11.0
 	_vel += ((_target - _angle) * k - _vel * c) * delta
-	_angle += _vel * delta
+	var next := _angle + _vel * delta
+	# a door stops against a body: it never shoves the player along or pins them behind it
+	var gap_next := _player_gap(next)
+	if gap_next < 0.0 and gap_next <= _player_gap(_angle):
+		_vel = 0.0
+		return
+	_angle = next
 	if absf(_target - _angle) < 0.003 and absf(_vel) < 0.02:
 		_angle = _target
 		_vel = 0.0

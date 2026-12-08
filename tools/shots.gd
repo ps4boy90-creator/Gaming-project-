@@ -83,6 +83,21 @@ const SETS := {
 			{"name": "day_lane", "pos": Vector3(4, 30, 60), "look": Vector3(4, 0, 200), "frames": 6},
 		],
 	},
+	"plan": {
+		# top-down cuts through each floor, flat-lit: compare with the maps from `autoplay.sh walk`
+		"scene": "res://scenes/world.tscn",
+		"shots": [
+			{"name": "house_ground", "setup": "plan,all_on", "ortho": [Vector3(0, 0.5 + 2.25, 0.75), 15.0, 2.6], "frames": 6},
+			{"name": "house_upper", "ortho": [Vector3(0, 3.5 + 2.2, 0.75), 15.0, 2.6], "frames": 6},
+			{"name": "house_cellar", "ortho": [Vector3(0, -2.3 + 2.25, 0.75), 15.0, 2.6], "frames": 6},
+			{"name": "house_attic", "ortho": [Vector3(0, 6.3 + 1.7, 0.75), 15.0, 2.2], "frames": 6},
+			{"name": "barn_ground", "ortho": [Vector3(34.0, 2.9, -32.0), 24.0, 3.6], "frames": 6},
+			{"name": "barn_loft", "ortho": [Vector3(34.0, 5.4, -32.0), 24.0, 3.2], "frames": 6},
+			{"name": "shed", "ortho": [Vector3(-30.0, 2.6, 6.0), 18.0, 3.6], "frames": 6},
+			{"name": "coop", "ortho": [Vector3(22.0, 2.4, -8.0), 12.0, 3.4], "frames": 6},
+			{"name": "yard", "ortho": [Vector3(4.0, 30.0, -10.0), 92.0, 40.0], "frames": 6},
+		],
+	},
 	"title": {
 		"scene": "res://scenes/title.tscn",
 		"shots": [

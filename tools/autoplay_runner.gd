@@ -25,7 +25,7 @@ var _grace := 0
 
 func _ready() -> void:
 	var mode := String(Game.args.get("autoplay", "all"))
-	if mode in ["systems", "house", "farm", "ai"]:
+	if mode in ["systems", "house", "farm", "ai", "walk"]:
 		var t: Node = load("res://tools/autoplay_%s.gd" % mode).new()
 		add_child(t)
 		await t.call("run", self)

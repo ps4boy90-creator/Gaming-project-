@@ -223,6 +223,7 @@ static func build(farm_points: Dictionary) -> Waypoints:
 	w.add("kids", H["kids"], "upstairs", true)
 	w.add("box_door", Vector3(1.5, F2, 3.3), "upstairs")
 	w.add("box", H["box"], "upstairs", true)
+	w.add("attic_turn", Vector3(-0.35, F2, -3.9), "upstairs")
 	w.add("attic_foot", H["attic_foot"], "upstairs")
 	w.add("attic_top", H["attic_top"], "attic")
 	w.add("attic", H["attic"], "attic", true)
@@ -239,7 +240,8 @@ static func build(farm_points: Dictionary) -> Waypoints:
 	w.link("kids_door", "kids", "kids")
 	w.link("up_hall_s", "box_door", "box")
 	w.link("box_door", "box", "box")
-	w.link("up_hall_n", "attic_foot")
+	w.link("up_hall_n", "attic_turn")
+	w.link("attic_turn", "attic_foot")
 	w.link("attic_foot", "attic_top")
 	w.link("attic_top", "attic")
 

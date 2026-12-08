@@ -273,7 +273,7 @@ static func build(parent: Node3D, origin: Vector3, R: Dictionary) -> Kit:
 	bales(k, Vector3(-5.7, LOFT, -6.0), 3, 3, 1, true, 23)
 	bales(k, Vector3(2.4, LOFT, -8.85 + 0.92), 2, 2, 2, true, 24)
 	bales(k, Vector3(-5.8, LOFT, -2.4), 1, 2, 3, false, 25)
-	bales(k, Vector3(2.6, LOFT, 4.5), 2, 2, 1, false, 26)
+	bales(k, Vector3(3.1, LOFT, 4.5), 2, 2, 1, false, 26)
 	var hl := HideSpot.make(k.root, Vector3(-4.3, LOFT, -6.75), 90.0, Vector3(0.9, 1.2, 2.4), "loft_bales", "Hide behind the bales")
 	hl.cam_local = Vector3(0, 1.22, 0)
 	hl.cam_yaw_deg = -90.0

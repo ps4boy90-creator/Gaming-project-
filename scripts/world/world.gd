@@ -76,7 +76,7 @@ func _wants_story() -> bool:
 		"shots", "perf":
 			return Game.args.has("beat")
 		"autoplay":
-			return not (String(Game.args.get("autoplay", "")) in ["systems", "house", "farm", "ai"])
+			return not (String(Game.args.get("autoplay", "")) in ["systems", "house", "farm", "ai", "walk"])
 	return true
 
 
@@ -361,6 +361,17 @@ func debug_setup(what: String) -> void:
 				env.volumetric_fog_enabled = false
 				moon.light_energy = 1.6
 				moon.light_color = Color.WHITE
+			"plan":
+				# flat, shadowless light for top-down plan renders (tools only)
+				env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+				env.ambient_light_color = Color.WHITE
+				env.ambient_light_energy = 1.4
+				env.background_mode = Environment.BG_COLOR
+				env.background_color = Color(0.02, 0.02, 0.02)
+				env.fog_enabled = false
+				env.volumetric_fog_enabled = false
+				moon.light_energy = 0.0
+				Hud.vhs_rect.visible = false
 			"blackout":
 				Power.set_grid(false)
 				player.set_flashlight(false, true)

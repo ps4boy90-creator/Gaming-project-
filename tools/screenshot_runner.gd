@@ -67,6 +67,18 @@ func _take(set_name: String, shot: Dictionary) -> void:
 		Hud.open_settings()
 	if shot.has("fov") and p != null:
 		(p.get("cam") as Camera3D).fov = float(shot["fov"])
+	var plan_cam: Camera3D = null
+	if shot.has("ortho"):
+		# plan view: [centre (y = cut height), metres top to bottom, depth]; north is up
+		var o: Array = shot["ortho"]
+		plan_cam = Camera3D.new()
+		plan_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		plan_cam.size = float(o[1])
+		plan_cam.near = 0.01
+		plan_cam.far = float(o[2])
+		get_tree().current_scene.add_child(plan_cam)
+		plan_cam.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), o[0])
+		plan_cam.make_current()
 	if not bool(shot.get("hud", false)):
 		Hud.set_prompt("")
 		Hud.set_objective("")
@@ -77,5 +89,8 @@ func _take(set_name: String, shot: Dictionary) -> void:
 	var path := OUT + "%s_%s.png" % [set_name, String(shot["name"])]
 	img.save_png(path)
 	print("[shots] saved ", path)
+	if plan_cam != null:
+		plan_cam.queue_free()
+		(p.get("cam") as Camera3D).make_current()
 	if shot.has("setup_hud"):
 		Hud.settings_menu.call("close")

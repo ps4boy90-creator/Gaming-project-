@@ -47,8 +47,8 @@ const POINTS := {
 	"bath": Vector3(-2.4, F2, -2.0),
 	"box": Vector3(2.6, F2, 3.3),
 	"attic": Vector3(-1.5, F3, 0.0),
-	"attic_foot": Vector3(0.8, F2, -3.95),
-	"attic_top": Vector3(0.8, F3, 0.1),
+	"attic_foot": Vector3(0.69, F2, -3.95),
+	"attic_top": Vector3(0.69, F3, 0.1),
 	"back_door_out": Vector3(4.8, 0.0, -6.8),
 	"front_yard": Vector3(1.0, 0.0, 9.5),
 }
@@ -263,7 +263,7 @@ static func _shell(k: Kit, R: Dictionary) -> void:
 	k.slab(X0, -1.2, Z0, -0.5, F2, SLAB, tile, ceil_m)                                   # bathroom
 	k.slab(X0, -1.2, -0.5, Z1, F2, SLAB, floor_w, ceil_m)                                # parents
 	k.slab(-1.2, X1, Z0, Z1, F2, SLAB, floor_w, ceil_m, Rect2(0.9, 1.06, 3.4, 1.0))      # rest + stairwell
-	k.slab(X0, X1, Z0, Z1, F3, SLAB, planks, ceil_m, Rect2(0.45, -3.2, 0.7, 2.7))        # attic floor
+	k.slab(X0, X1, Z0, Z1, F3, SLAB, planks, ceil_m, Rect2(0.24, -3.2, 0.91, 2.7))       # attic floor
 	# cellar ceiling joists
 	var joist := Build.mat("planks", Color(0.55, 0.5, 0.45), 0.8)
 	for i in 14:
@@ -396,7 +396,7 @@ static func _stairs(k: Kit, R: Dictionary) -> void:
 	k.stairs(Vector3(-4.4, F0, -3.88), Vector3(-1.2, F1, -3.88), 0.9, planks, 14, false)
 	k.box(Vector3(-2.8, (F0 + F1) * 0.5 + 0.55, -3.4), Vector3(3.3, 0.06, 0.05), planks, false, Vector3(0, 0, 41.2))
 	# attic stairs: steep, in the upstairs hall against the kids' room wall
-	k.stairs(Vector3(0.8, F2, -3.5), Vector3(0.8, F3, -0.5), 0.7, planks, 13, false)
+	k.stairs(Vector3(0.69, F2, -3.5), Vector3(0.69, F3, -0.5), 0.9, planks, 13, false)
 	# under-stair closet (hide spot)
 	var cd := _door(k, R, "closet", Vector3(1.3, F1, 2.1), 0.0, 0.8, 1.93, "closet")
 	cd.fixed_swing = -1
@@ -689,7 +689,7 @@ static func _upstairs(k: Kit, R: Dictionary) -> void:
 	Props.laundry_basket(k.root, Vector3(-0.8, F2, -3.9))
 	# --- parents' bedroom (the barricade room) ---
 	_door(k, R, "parents", Vector3(-1.2, F2, 2.0), 90.0, 0.9, 2.03, "bedroom door")
-	var bed := Props.bed(k.root, Vector3(-4.85, F2, 3.0), YAW_PX, 1.5, 2.0, "bed_parents")
+	var bed := Props.bed(k.root, Vector3(-4.85, F2, 3.6), YAW_PX, 1.5, 2.0, "bed_parents")
 	R["hides"]["bed_parents"] = bed["hide"]
 	Props.nightstand(k.root, Vector3(-5.62, F2, 1.95), YAW_PX)
 	var pl := _light(R, Props.lamp(k.root, Vector3(-5.62, F2 + 0.56, 1.95), false, "parents_lamp", 1.3, 6.5), false, 0.15, 0.8)
@@ -743,7 +743,7 @@ static func _upstairs(k: Kit, R: Dictionary) -> void:
 	Props.crate_stack(k.root, Vector3(5.3, F2, 3.5), 25.0, 2)
 	Props.shelves(k.root, Vector3(3.2, F2, 2.4), YAW_PZ, 1.6, 1.8, "boxes")
 	Props.table(k.root, Vector3(3.0, F2, 4.05), 0.0, Vector3(1.2, 0.74, 0.5))
-	Props.chair(k.root, Vector3(3.0, F2, 3.5), YAW_PZ)
+	Props.chair(k.root, Vector3(3.0, F2, 3.72), YAW_PZ)
 	var bh := HideSpot.make(k.root, Vector3(5.35, F2, 4.1), -90.0, Vector3(0.8, 1.0, 0.6), "boxes", "Hide behind the boxes")
 	bh.cam_local = Vector3(0.0, 0.8, 0.0)
 	bh.yaw_range_deg = 50.0
@@ -758,9 +758,9 @@ static func _attic(k: Kit, R: Dictionary) -> void:
 	var l := _light(R, Props.ceiling_light(k.root, Vector3(-1.0, RIDGE - 0.35, 0.0), "attic", 1.0, 8.0, true, Build.TUNGSTEN_DIM, 0.7), false, 0.12, -0.5)
 	_switch(k, Vector3(1.5, F3 + 1.3, -0.135), YAW_PZ, [l])
 	# guard rail round the stair opening
-	k.box(Vector3(0.4, F3 + 0.45, -1.85), Vector3(0.05, 0.9, 2.8), planks)
+	k.box(Vector3(0.2, F3 + 0.45, -1.85), Vector3(0.05, 0.9, 2.8), planks)
 	k.box(Vector3(1.2, F3 + 0.45, -1.85), Vector3(0.05, 0.9, 2.8), planks)
-	k.box(Vector3(0.8, F3 + 0.45, -3.25), Vector3(0.85, 0.9, 0.05), planks)
+	k.box(Vector3(0.7, F3 + 0.45, -3.25), Vector3(1.05, 0.9, 0.05), planks)
 	Props.crate_stack(k.root, Vector3(-3.5, F3, 0.6), 12.0, 2)
 	Props.crate_stack(k.root, Vector3(-4.3, F3, -0.5), -20.0, 3)
 	Props.crate_stack(k.root, Vector3(3.6, F3, 0.8), 30.0, 2)
