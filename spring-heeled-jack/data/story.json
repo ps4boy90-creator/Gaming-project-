@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "title": "Spring Heeled Jack",
+    "note": "Every line of text in the game lives in this file. Each talk, line and document carries a speaker or source, a night and a trigger. Edit here; no code needs to change."
+  },
+
+  "cards": {
+    "title": { "title": "SPRING HEELED JACK", "sub": "London, 1838" },
+    "night1": { "title": "NIGHT ONE: Bearbinder Lane", "sub": "Old Ford. Late February, 1838." },
+    "night2": { "title": "NIGHT TWO: The Clockmaker", "sub": "Clerkenwell. Late February, 1838." },
+    "night3": { "title": "NIGHT THREE: Saffron Hill", "sub": "Saffron Hill. February, 1838." },
+    "night4": { "title": "NIGHT FOUR: Calder House", "sub": "North of Holborn. Early March, 1838." },
+    "night5": { "title": "NIGHT FIVE: Barnes Common", "sub": "Barnes. March, 1838." },
+    "night6": { "title": "NIGHT SIX: Hobb's House", "sub": "Lambeth. March, 1838." },
+    "night7": { "title": "NIGHT SEVEN: Turnmill Lane", "sub": "Clerkenwell. March, 1838." },
+    "night8": { "title": "NIGHT EIGHT: Cutler's Court", "sub": "Behind Smithfield. Mid-March, 1838." },
+    "epilogue": {
+      "title": "",
+      "sub": "1877. A sentry at Aldershot challenges a figure on the camp road. It strikes him and leaps away.\n\n1904. A figure is seen on the rooftops of Everton, Liverpool. It is the last sighting on record."
+    },
+    "epilogue_rest": { "title": "", "sub": "None of them was Jack Tolley." },
+    "epilogue_mantle": { "title": "", "sub": "The boots were never found." },
+    "epilogue_ledger": { "title": "", "sub": "No one ever caught him." }
+  },
+
+  "labels": {
+    "hobb": "Sergeant Hobb",
+    "gate": "The garden gate",
+    "rain_barrel": "Rain barrel",
+    "kitchen_door": "Kitchen door"
+  },
+
+  "talks": {
+    "n1_hobb_gate": {
+      "night": 1,
+      "trigger": "Vale speaks to Hobb at the gate, Old Ford. The first conversation.",
+      "lines": [
+        { "speaker": "HOBB", "text": "Another maid, another gate. Mansion House wants a name by Lady Day and the Sentinel wants it by breakfast." },
+        { "speaker": "VALE", "text": "And Millbank?" },
+        { "speaker": "HOBB", "text": "In a cell at Lambeth Street, telling anyone who'll listen he's the Devil. Case shut by Saturday, Edmund." },
+        { "speaker": "VALE", "text": "Then why am I standing in a wet garden?" },
+        { "speaker": "HOBB", "text": "Because you're the only inspector in London who doesn't believe a confession." }
+      ]
+    }
+  },
+
+  "lines": {
+    "n1_lane_end": {
+      "night": 1,
+      "trigger": "Vale walks to either end of the lane at Old Ford.",
+      "speaker": "NOTEBOOK",
+      "text": "The lane runs on into fog. The gate is behind me."
+    },
+    "lantern_dry": {
+      "night": 0,
+      "trigger": "The lantern runs out of oil, any night.",
+      "speaker": "NOTEBOOK",
+      "text": "The flask is dry."
+    }
+  }
+}
