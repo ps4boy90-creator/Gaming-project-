@@ -41,6 +41,11 @@ func text(path: String) -> String:
 	return str(at(path))
 
 
+## Text that may not be there: "" when it is missing, and no warning.
+func opt(path: String) -> String:
+	return str(at(path, ""))
+
+
 func label(id: String) -> String:
 	return str(at("labels." + id, id))
 

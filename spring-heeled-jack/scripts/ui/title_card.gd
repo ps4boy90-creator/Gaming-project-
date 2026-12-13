@@ -72,6 +72,17 @@ func clear(seconds := 0.0) -> void:
 	visible = false
 
 
+## Fade whatever is on screen down to black.
+func fade_black(seconds := 1.0) -> void:
+	_title.text = ""
+	_sub.text = ""
+	_back.modulate.a = 0.0
+	visible = true
+	var t := create_tween()
+	t.tween_property(_back, "modulate:a", 1.0, seconds)
+	await t.finished
+
+
 ## A hard cut to black, with no words.
 func black() -> void:
 	_title.text = ""

@@ -59,6 +59,22 @@ func mat(tex_name: String, uv_scale := 1.0, tint := Color.WHITE, triplanar := tr
 	return m
 
 
+## A lit cut-out decal: a quad laid a hair off a surface.
+func decal(tex_name: String, tint := Color.WHITE) -> ShaderMaterial:
+	var key := "decal|%s|%s" % [tex_name, tint.to_html()]
+	if _mat.has(key):
+		return _mat[key]
+	var m := ShaderMaterial.new()
+	m.shader = SURFACE_SHADER
+	m.set_shader_parameter("albedo_tex", texture(tex_name))
+	m.set_shader_parameter("uv_scale", 1.0)
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("triplanar", false)
+	m.set_shader_parameter("cutout", true)
+	_mat[key] = m
+	return m
+
+
 ## An unlit material, never cached, so each owner can animate its own energy.
 func unlit(tex_name: String, tint := Color.WHITE, energy := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -150,9 +166,9 @@ func loop_at(sound_name: String, parent: Node, pos: Vector3, volume_db := 0.0, m
 	p.stream = sound(sound_name)
 	p.volume_db = volume_db
 	p.max_distance = max_distance
-	parent.add_child(p)
 	p.position = pos
 	p.autoplay = true
+	parent.add_child(p)
 	return p
 
 
@@ -294,6 +310,36 @@ func _paint(tex_name: String) -> Image:
 			return _paint_speckle(s, Color(0.035, 0.055, 0.035), 1.1, 0.03)
 		"thatch":
 			return _paint_wood(s, Color(0.26, 0.22, 0.14))
+		"paper":
+			return _paint_speckle(s, Color(0.74, 0.68, 0.55), 0.10, 0.0)
+		"boards":
+			return _paint_wood(s, Color(0.20, 0.145, 0.10))
+		"wainscot":
+			return _paint_wood(s, Color(0.11, 0.08, 0.06))
+		"horse":
+			return _paint_speckle(s, Color(0.13, 0.09, 0.07), 0.25, 0.0)
+		"steel":
+			return _paint_speckle(s, Color(0.40, 0.42, 0.44), 0.25, 0.04)
+		"oilcloth":
+			return _paint_cloth(s, Color(0.70, 0.69, 0.64), 0.12)
+		"rule":
+			return _paint_rule()
+		"decal_gouges":
+			return _paint_decal_gouges()
+		"decal_boot":
+			return _paint_decal_print(false, false)
+		"decal_bare":
+			return _paint_decal_print(true, false)
+		"decal_bare_wet":
+			return _paint_decal_print(true, true)
+		"decal_scorch":
+			return _paint_decal_scorch()
+		"decal_dent":
+			return _paint_decal_dent(s)
+		"decal_shadow":
+			return _paint_decal_shadow(s)
+		"decal_stamp":
+			return _paint_decal_stamp()
 	push_warning("Assets: no painter for texture '%s'" % tex_name)
 	var img := _new_image(8, 8)
 	for y in 8:
@@ -567,6 +613,133 @@ func _paint_flame() -> Image:
 	return img
 
 
+## Vale's folding pocket rule: boxwood, brass at the joint, inches and eighths.
+## One tile is six inches.
+func _paint_rule() -> Image:
+	var img := _new_image(96, 16)
+	for y in 16:
+		for x in 96:
+			var c := _shade(Color(0.62, 0.50, 0.28), 0.92 + _hash(x, y, 7) * 0.12)
+			if y == 0 or y == 15:
+				c = Color(0.30, 0.22, 0.10)
+			if x % 16 == 0 and y < 11:
+				c = Color(0.08, 0.06, 0.04)
+			elif x % 8 == 0 and y < 7:
+				c = Color(0.08, 0.06, 0.04)
+			elif x % 2 == 0 and y < 3:
+				c = Color(0.16, 0.12, 0.07)
+			if x < 2 or x > 93:
+				c = Color(0.70, 0.56, 0.22)
+			img.set_pixel(x, y, c)
+	return img
+
+
+## Four claw gouges in brick, one above the other, cut on a slant.
+func _paint_decal_gouges() -> Image:
+	var img := _new_image(32, 32)
+	img.fill(Color(0, 0, 0, 0))
+	for g in 4:
+		var y0 := 5 + g * 6
+		for i in 22:
+			var x := 4 + i
+			var y := y0 + i / 6
+			img.set_pixel(x, y, Color(0.05, 0.04, 0.035, 1))
+			if i > 2 and i < 19:
+				img.set_pixel(x, y + 1, Color(0.42, 0.30, 0.22, 1))
+	return img
+
+
+## A print on gravel. The boot has a square heel plate and a toe cleat. The
+## bare foot is small, and black with soot.
+func _paint_decal_print(bare: bool, wet: bool) -> Image:
+	var img := _new_image(16, 32)
+	img.fill(Color(0, 0, 0, 0))
+	var dark := Color(0.035, 0.03, 0.03, 1) if bare else Color(0.09, 0.075, 0.06, 1)
+	for y in 32:
+		for x in 16:
+			var u := (x - 7.5) / 8.0
+			var v := y / 32.0
+			var on := false
+			if bare:
+				# Ball, arch, heel, and five toes.
+				on = Vector2(u * 1.2, (v - 0.36) * 3.6).length() < 0.62
+				on = on or Vector2(u * 1.7 + 0.1, (v - 0.78) * 4.0).length() < 0.55
+				on = on or (absf(u + 0.12) < 0.2 and v > 0.4 and v < 0.75)
+				if v < 0.17 and v > 0.06 and x % 3 != 0 and absf(u) < 0.6:
+					on = true
+			else:
+				on = absf(u) < 0.62 - absf(v - 0.33) * 0.5 and v > 0.03 and v < 0.62
+				on = on or (absf(u) < 0.48 and v > 0.70 and v < 0.97)
+			if on:
+				var c := dark
+				if not bare:
+					# Heel plate and toe cleat bite deeper.
+					if (v > 0.72 and v < 0.95 and absf(u) < 0.40) or (v < 0.12 and absf(u) < 0.3):
+						c = Color(0.03, 0.025, 0.02, 1)
+				elif wet and _hash(x, y, 91) > 0.62:
+					c = Color(0.30, 0.33, 0.38, 1)
+				img.set_pixel(x, y, c)
+	return img
+
+
+## The scorch ring on the iron gate. Blue-green: the first blue in the game.
+func _paint_decal_scorch() -> Image:
+	var img := _new_image(32, 32)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 16.0
+			var n := _hash(x, y, 33)
+			if d > 0.50 and d < 0.86 and n > 0.18:
+				img.set_pixel(x, y, Color(0.16, 0.40, 0.42, 1).lerp(Color(0.05, 0.10, 0.12, 1), absf(d - 0.68) * 4.0))
+			elif d <= 0.50 and n > 0.72:
+				img.set_pixel(x, y, Color(0.04, 0.05, 0.05, 1))
+	return img
+
+
+## One deep dent in wet earth. No tread and no scrape.
+func _paint_decal_dent(s: int) -> Image:
+	var img := _new_image(32, 32)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 32:
+		for x in 32:
+			var d := Vector2((x - 15.5) / 15.0, (y - 15.5) / 11.0).length()
+			if d < 1.0:
+				var c := Color(0.035, 0.028, 0.022, 1).lerp(Color(0.10, 0.08, 0.06, 1), d * d)
+				if d > 0.86 and _hash(x, y, s) > 0.5:
+					c = Color(0.17, 0.14, 0.10, 1)
+				if d < 0.5 and _hash(x, y, s + 3) > 0.8:
+					c = Color(0.16, 0.18, 0.21, 1)
+				img.set_pixel(x, y, c)
+	return img
+
+
+## A ragged black shape: the shadow of something that is not shown.
+func _paint_decal_shadow(s: int) -> Image:
+	var img := _new_image(32, 32)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 32:
+		for x in 32:
+			var d := Vector2((x - 15.5) / 15.5, (y - 15.5) / 15.5).length()
+			if d + _fbm(x / 32.0, y / 32.0, 4, s) * 0.5 < 0.95:
+				img.set_pixel(x, y, Color(0, 0, 0, 1))
+	return img
+
+
+## A maker's stamp punched in steel: two rows of small dark marks. The words
+## themselves are read out in a caption; at this size letters are only dents.
+func _paint_decal_stamp() -> Image:
+	var img := _new_image(32, 16)
+	img.fill(Color(0, 0, 0, 0))
+	for x in range(3, 29):
+		for row in [4, 10]:
+			if _hash(x / 2, row, 5) > 0.25 and not (row == 4 and x > 12):
+				img.set_pixel(x, row, Color(0.05, 0.05, 0.06, 1))
+				if _hash(x, row, 9) > 0.4:
+					img.set_pixel(x, row + 1, Color(0.05, 0.05, 0.06, 1))
+	return img
+
+
 ## Head texture, wrapped round a sphere: u = 0.5 is the face, u = 0 the back.
 ## `look` keys: skin, hair, age (0..1), whiskers, moustache, beard, brow, eye,
 ## scar_left, bald, hair_low, spectacles, soot.
@@ -744,6 +917,30 @@ func _synth(sound_name: String) -> AudioStream:
 			return _wav(_synth_drip(rng))
 		"slosh":
 			return _wav(_synth_slosh(rng))
+		"tik":
+			return _wav(_synth_tik())
+		"spring_wet":
+			return _wav(_synth_spring(rng, true))
+		"spring_clack":
+			return _wav(_synth_spring(rng, false))
+		"thud_soft":
+			return _wav(_synth_thud_soft(rng))
+		"drag_soft":
+			return _wav(_synth_drag(rng))
+		"dog":
+			return _wav(_synth_dog(rng))
+		"engine":
+			return _wav(_synth_engine(rng), true)
+		"hooves":
+			return _wav(_synth_hooves(rng), true)
+		"clock":
+			return _wav(_synth_clock(), true)
+		"door":
+			return _wav(_synth_door(rng))
+		"pencil":
+			return _wav(_synth_pencil(rng))
+		"pickup":
+			return _wav(_synth_pickup(rng))
 	push_warning("Assets: no synth for sound '%s'" % sound_name)
 	return _wav(PackedFloat32Array([0.0, 0.0]))
 
@@ -967,4 +1164,205 @@ func _synth_slosh(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		var white := rng.randf_range(-1.0, 1.0)
 		lp += (0.05 + 0.1 * sin(PI * t / 0.9)) * (white - lp)
 		out[i] = lp * sin(PI * t / 0.9) * 2.2
+	return out
+
+
+func _synth_tik() -> PackedFloat32Array:
+	var n := int(SR * 0.09)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / SR
+		out[i] = (sin(TAU * 3100.0 * t) * 0.6 + sin(TAU * 4700.0 * t) * 0.4) * exp(-t * 110.0) * 0.5
+	return out
+
+
+## The spring sound. The hoaxers' boots are sharp and metallic: clack-twang.
+## The other one is soft and wet, and is never explained.
+func _synth_spring(rng: RandomNumberGenerator, wet: bool) -> PackedFloat32Array:
+	var dur := 1.9 if wet else 0.9
+	var n := int(SR * dur)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		var v := 0.0
+		if wet:
+			# A low string let go under water: slow attack, falling pitch, a wet tail.
+			var f := 92.0 + 60.0 * exp(-t * 2.2)
+			phase += f / SR
+			var body := sin(TAU * phase) + 0.35 * sin(TAU * phase * 2.01) + 0.15 * sin(TAU * phase * 3.4)
+			lp += 0.06 * (body - lp)
+			lp2 += 0.025 * (white - lp2)
+			v = lp * minf(t * 14.0, 1.0) * exp(-t * 2.3) * 2.6
+			v += lp2 * exp(-absf(t - 0.25) * 9.0) * 5.0
+		else:
+			var f2 := 240.0 + 420.0 * exp(-t * 9.0)
+			phase += f2 / SR
+			lp += 0.6 * (white - lp)
+			v = (white - lp) * exp(-t * 70.0) * 0.9
+			v += sin(TAU * 1900.0 * t) * exp(-t * 60.0) * 0.4
+			var tw := sin(TAU * phase) + 0.6 * sin(TAU * phase * 2.76) + 0.4 * sin(TAU * phase * 5.4)
+			v += tw * exp(-t * 5.0) * minf(t * 60.0, 1.0) * 0.32
+		out[i] = v
+	return out
+
+
+## Something soft and heavy coming down on wet earth: like wet washing.
+func _synth_thud_soft(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(SR * 1.1)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.03 * (white - lp)
+		lp2 += 0.2 * (white - lp2)
+		var v := sin(TAU * (44.0 + 30.0 * exp(-t * 20.0)) * t) * exp(-t * 9.0) * 1.0
+		v += lp * exp(-t * 6.0) * 7.0
+		v += (lp2 - lp) * exp(-absf(t - 0.05) * 30.0) * 0.5
+		out[i] = v * minf(t * 120.0, 1.0)
+	return out
+
+
+func _synth_drag(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(SR * 2.6)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.05 * (white - lp)
+		lp2 += 0.012 * (white - lp2)
+		var e := pow(sin(PI * t / 2.6), 2.0) * (0.6 + 0.4 * sin(t * 9.0))
+		out[i] = (lp - lp2) * e * 3.2
+	return out
+
+
+func _synth_dog(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(SR * 0.9)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		var v := 0.0
+		for start in [0.0, 0.42]:
+			var bt: float = t - start
+			if bt >= 0.0 and bt < 0.26:
+				var f := 330.0 - bt * 520.0
+				phase += f / SR
+				var voiced := signf(sin(TAU * phase)) * 0.5 + sin(TAU * phase * 2.0) * 0.3
+				lp += 0.3 * (white - lp)
+				v = (voiced * 0.6 + lp * 0.8) * sin(PI * bt / 0.26)
+		out[i] = v * 0.6
+	return out
+
+
+## A factory engine ticking over somewhere behind the green.
+func _synth_engine(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var beat := 0.8
+	var n := int(SR * beat * 4.0)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := fmod(float(i) / SR, beat)
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.04 * (white - lp)
+		var v := sin(TAU * 48.0 * t) * exp(-t * 9.0) * 0.8
+		v += lp * exp(-absf(t - 0.4) * 14.0) * 4.0
+		out[i] = v * minf(t * 80.0, 1.0)
+	return out
+
+
+## A cab horse at a walk on a wet road, and the wheels under it.
+func _synth_hooves(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var bar := 1.28
+	var n := int(SR * bar * 2.0)
+	var fade := SR / 8
+	var buf := PackedFloat32Array()
+	buf.resize(n + fade)
+	var lp := 0.0
+	var lp2 := 0.0
+	var hits := [0.0, 0.17, 0.64, 0.81]
+	for i in n + fade:
+		var t := fmod(float(i) / SR, bar)
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.5 * (white - lp)
+		lp2 += 0.015 * (white - lp2)
+		var v := lp2 * 3.0 * (0.8 + 0.2 * sin(float(i) / SR * 5.0))
+		for h: float in hits:
+			var ht := t - h
+			if ht >= 0.0 and ht < 0.12:
+				v += (sin(TAU * 620.0 * ht) * 0.5 + (white - lp) * 0.5) * exp(-ht * 55.0) * 0.55
+				v += sin(TAU * 130.0 * ht) * exp(-ht * 40.0) * 0.5
+		buf[i] = v
+	return _seamless(buf, n, fade)
+
+
+func _synth_clock() -> PackedFloat32Array:
+	var n := SR * 2
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := fmod(float(i) / SR, 1.0)
+		var hi := 2600.0 if i < SR else 2150.0
+		out[i] = sin(TAU * hi * t) * exp(-t * 130.0) * 0.35 + sin(TAU * 480.0 * t) * exp(-t * 90.0) * 0.2
+	return out
+
+
+func _synth_door(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var creak := _synth_creak(rng)
+	var n := creak.size() + int(SR * 0.25)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / SR
+		var v := 0.0
+		if i < creak.size():
+			v = creak[i] * 0.7
+		# The latch first, the frame at the end.
+		v += sin(TAU * 1500.0 * t) * exp(-t * 90.0) * 0.4
+		var t2 := t - 1.3
+		if t2 > 0.0:
+			v += sin(TAU * 95.0 * t2) * exp(-t2 * 30.0) * 0.8
+		out[i] = v
+	return out
+
+
+func _synth_pencil(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(SR * 0.45)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.35 * (white - lp)
+		var strokes := maxf(sin(t * 44.0), 0.0)
+		out[i] = (white - lp) * strokes * sin(PI * t / 0.45) * 0.22
+	return out
+
+
+func _synth_pickup(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var n := int(SR * 0.16)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += 0.2 * (white - lp)
+		out[i] = lp * exp(-t * 28.0) * 0.9 + sin(TAU * 2900.0 * t) * exp(-t * 120.0) * 0.12
 	return out

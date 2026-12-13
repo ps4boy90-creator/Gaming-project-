@@ -5,6 +5,8 @@ extends Node
 signal noise_made(position: Vector3, radius: float)
 signal flag_changed(flag: String, value: Variant)
 signal checkpoint_saved(id: String)
+signal find_made(id: String)
+signal note_added(text: String)
 
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.json"
@@ -27,6 +29,16 @@ var settings: Dictionary = {
 var night := 1
 var checkpoint := ""
 var talk_log: Array = []
+## The level the save file opens in.
+var level_id := ""
+## Case-file finds made so far: id -> true. Ids are keys of "finds" in story.json.
+var finds: Dictionary = {}
+## Finds that went into Vale's coat, to show to a witness.
+var carried: Array = []
+## Every NOTEBOOK line Vale has written: {night, text}.
+var notes: Array = []
+## Interview topics already asked: "witness.topic" -> true. Each can be asked once.
+var asked: Dictionary = {}
 
 var player: Node3D = null
 var main: Node = null
@@ -132,8 +144,76 @@ func make_noise(position: Vector3, radius: float) -> void:
 	noise_made.emit(position, radius)
 
 
+## Keep a talk so it can be read again from the notebook. NOTEBOOK lines in
+## it are Vale's own, and go on the notes page as well.
 func log_talk(id: String, lines: Array) -> void:
+	for l: Dictionary in lines:
+		if str(l.get("speaker", "")) == "NOTEBOOK":
+			add_note(str(l.get("text", "")))
+	if id == "":
+		return
+	for t: Dictionary in talk_log:
+		if t["id"] == id:
+			return
 	talk_log.append({"id": id, "night": night, "lines": lines})
+
+
+# ------------------------------------------------------------------- finds
+
+func has_find(id: String) -> bool:
+	return finds.has(id)
+
+
+## Record a find. False if Vale already had it.
+func make_find(id: String) -> bool:
+	if finds.has(id):
+		return false
+	finds[id] = true
+	if bool(Story.at("finds.%s.carried" % id, false)):
+		carried.append(id)
+	find_made.emit(id)
+	return true
+
+
+## How many of a night's finds Vale has, optionally only of some tiers.
+func find_count(of_night: int, tiers: Array = []) -> int:
+	var n := 0
+	for id: String in finds:
+		var f: Dictionary = Story.at("finds." + id, {})
+		if int(f.get("night", 0)) == of_night and (tiers.is_empty() or tiers.has(f.get("tier", ""))):
+			n += 1
+	return n
+
+
+func add_note(text: String) -> void:
+	if text == "":
+		return
+	for n: Dictionary in notes:
+		if n["text"] == text:
+			return
+	notes.append({"night": night, "text": text})
+	note_added.emit(text)
+
+
+func ask(witness: String, topic: String) -> void:
+	asked["%s.%s" % [witness, topic]] = true
+
+
+func was_asked(witness: String, topic: String) -> bool:
+	return asked.has("%s.%s" % [witness, topic])
+
+
+## A new investigation: nothing found, nothing said.
+func reset() -> void:
+	flags = {}
+	finds = {}
+	carried = []
+	notes = []
+	asked = {}
+	talk_log = []
+	night = 1
+	checkpoint = ""
+	level_id = ""
 
 
 # -------------------------------------------------------------------- save
@@ -144,7 +224,12 @@ func save_checkpoint(id: String) -> void:
 		"version": 1,
 		"night": night,
 		"checkpoint": checkpoint,
+		"level": level_id,
 		"flags": flags,
+		"finds": finds,
+		"carried": carried,
+		"notes": notes,
+		"asked": asked,
 		"talk_log": talk_log,
 	}
 	if player != null and player.has_method("save_state"):
@@ -153,6 +238,10 @@ func save_checkpoint(id: String) -> void:
 	if f != null:
 		f.store_string(JSON.stringify(d))
 	checkpoint_saved.emit(id)
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
 
 
 func load_save() -> Dictionary:
@@ -164,7 +253,12 @@ func load_save() -> Dictionary:
 		return {}
 	night = int(d.get("night", 1))
 	checkpoint = str(d.get("checkpoint", ""))
+	level_id = str(d.get("level", ""))
 	flags = d.get("flags", {})
+	finds = d.get("finds", {})
+	carried = d.get("carried", [])
+	notes = d.get("notes", [])
+	asked = d.get("asked", {})
 	talk_log = d.get("talk_log", [])
 	return d
 

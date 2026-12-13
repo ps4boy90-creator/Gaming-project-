@@ -46,6 +46,24 @@ const CAST := {
 		"hat": "mob", "hat_tex": "linen",
 		"face": {"skin": Color(0.66, 0.50, 0.42), "hair": Color(0.40, 0.38, 0.36), "age": 0.8, "hair_low": 0.26},
 	},
+	"maud": {
+		"height": 1.52, "build": 0.82,
+		"coat": "cloth_grey", "skirt": "cloth_grey", "apron": true, "sleeve_rolled": true,
+		"hat": "mob", "hat_tex": "linen",
+		"face": {"skin": Color(0.72, 0.58, 0.50), "hair": Color(0.24, 0.14, 0.08), "age": 0.0, "hair_low": 0.26},
+	},
+	"dobbs": {
+		"height": 1.58, "build": 1.22,
+		"coat": "cloth_brown", "skirt": "cloth_brown", "apron": true, "shawl": "cloth_red",
+		"hat": "mob", "hat_tex": "linen",
+		"face": {"skin": Color(0.68, 0.50, 0.42), "hair": Color(0.44, 0.42, 0.40), "age": 0.85, "hair_low": 0.26},
+	},
+	"cabman": {
+		"height": 1.70, "build": 1.15,
+		"coat": "cloth_brown", "coat_long": true, "legs": "cloth_brown", "shawl": "cloth_grey",
+		"hat": "top", "hat_tex": "cloth_brown",
+		"face": {"skin": Color(0.60, 0.44, 0.36), "hair": Color(0.30, 0.26, 0.22), "age": 0.6, "beard": true},
+	},
 	"boy": {
 		"height": 1.32, "build": 0.8,
 		"coat": "cloth_brown", "coat_long": false, "legs": "cloth_grey",
@@ -62,6 +80,9 @@ var overrides: Dictionary = {}
 var watches := true
 var watch_range := 9.0
 var solid := true
+## "stand" or "sit". A seated figure sits on something `seat` metres high.
+var pose := "stand"
+var seat := 0.46
 
 var head: Node3D
 var body: Node3D
@@ -79,6 +100,14 @@ static func make(id: String, extra: Dictionary = {}) -> Figure:
 	var f := Figure.new()
 	f.cast_id = id
 	f.overrides = extra
+	return f
+
+
+## A figure sitting on something `seat_height` metres off its own origin.
+static func seated(id: String, seat_height := 0.46, extra: Dictionary = {}) -> Figure:
+	var f := make(id, extra)
+	f.pose = "sit"
+	f.seat = seat_height
 	return f
 
 
@@ -135,25 +164,42 @@ func _build() -> void:
 	var has_skirt: bool = _look.has("skirt")
 	var w := build
 
+	var sit := pose == "sit"
 	if has_skirt:
 		var skirt := _mat(str(_look["skirt"]))
-		_cyl(body, 0.17 * w, 0.36 * w, 0.98, Vector3(0, 0.50, 0), skirt, 8, 0.85)
-		if _look.get("apron", false):
-			_box(body, Vector3(0.26 * w, 0.72, 0.02), Vector3(0, 0.56, -0.24 * w), _mat("linen"))
+		if sit:
+			# The lap: the skirt runs forward over the knees, then falls.
+			_box(body, Vector3(0.40 * w, 0.20, 0.50), Vector3(0, seat - 0.02, -0.20), skirt)
+			_cyl(body, 0.24 * w, 0.30 * w, seat, Vector3(0, seat * 0.5, -0.36), skirt, 8, 0.7)
+			if _look.get("apron", false):
+				_box(body, Vector3(0.26 * w, 0.02, 0.40), Vector3(0, seat + 0.085, -0.22), _mat("linen"))
+		else:
+			_cyl(body, 0.17 * w, 0.36 * w, 0.98, Vector3(0, 0.50, 0), skirt, 8, 0.85)
+			if _look.get("apron", false):
+				_box(body, Vector3(0.26 * w, 0.72, 0.02), Vector3(0, 0.56, -0.24 * w), _mat("linen"))
 	else:
 		var legs := _mat(str(_look.get("legs", "cloth_black")))
 		for side in [-1.0, 1.0]:
+			if sit:
+				var thigh := _cyl(body, 0.085 * w, 0.075 * w, 0.44, Vector3(side * 0.10 * w, seat + 0.05, -0.20), legs, 6)
+				thigh.rotation.x = PI * 0.5
+				_cyl(body, 0.07 * w, 0.065 * w, seat, Vector3(side * 0.10 * w, seat * 0.5 + 0.03, -0.42), legs, 6)
+				_box(body, Vector3(0.11, 0.08, 0.27), Vector3(side * 0.10 * w, 0.04, -0.47), _mat("leather"))
+				continue
 			_cyl(body, 0.085 * w, 0.065 * w, 0.86, Vector3(side * 0.10 * w, 0.49, 0), legs, 6)
 			if _look.get("barefoot", false):
 				_box(body, Vector3(0.09, 0.05, 0.22), Vector3(side * 0.10 * w, 0.03, -0.04), skin)
 			else:
 				_box(body, Vector3(0.11, 0.08, 0.27), Vector3(side * 0.10 * w, 0.04, -0.04), _mat("leather"))
 		if _look.get("coat_long", false):
-			_cyl(body, 0.19 * w, 0.25 * w, 0.48, Vector3(0, 0.76, 0), coat, 8, 0.72)
+			if sit:
+				_box(body, Vector3(0.44 * w, 0.14, 0.40), Vector3(0, seat + 0.07, -0.14), coat)
+			else:
+				_cyl(body, 0.19 * w, 0.25 * w, 0.48, Vector3(0, 0.76, 0), coat, 8, 0.72)
 
 	# Torso: a tapered tube, wider at the shoulder, flattened front to back.
 	_torso = Node3D.new()
-	_torso.position = Vector3(0, 0.95, 0)
+	_torso.position = Vector3(0, seat + 0.03 if sit else 0.95, 0)
 	body.add_child(_torso)
 	_cyl(_torso, 0.215 * w, 0.175 * w, 0.56, Vector3(0, 0.28, 0), coat, 8, 0.66)
 	# Shoulders.
@@ -165,9 +211,18 @@ func _build() -> void:
 		var arm := Node3D.new()
 		arm.position = Vector3(side * 0.255 * w, 0.56, 0)
 		arm.rotation.z = side * 0.07
+		if sit:
+			# Hands in the lap.
+			arm.rotation.x = 0.62
+			arm.rotation.z = side * -0.10
 		_torso.add_child(arm)
 		_cyl(arm, 0.062 * w, 0.048 * w, 0.60, Vector3(0, -0.30, 0), coat, 6)
 		_box(arm, Vector3(0.06, 0.09, 0.075), Vector3(0, -0.645, 0), skin)
+		if side < 0.0 and _look.get("sleeve_rolled", false):
+			# One sleeve rolled above a bound forearm.
+			_cyl(arm, 0.050 * w, 0.046 * w, 0.26, Vector3(0, -0.47, 0), skin, 6)
+			_cyl(arm, 0.056 * w, 0.054 * w, 0.12, Vector3(0, -0.44, 0), _mat("linen"), 6)
+			_cyl(arm, 0.070 * w, 0.068 * w, 0.05, Vector3(0, -0.33, 0), _mat("linen"), 6)
 
 	_cyl(_torso, 0.05, 0.058, 0.10, Vector3(0, 0.65, 0), skin, 6)
 
@@ -204,9 +259,10 @@ func _build() -> void:
 		var cs := CollisionShape3D.new()
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.28 * build
-		cap.height = height
+		var tall := height if not sit else height * 0.5 + seat
+		cap.height = tall
 		cs.shape = cap
-		cs.position.y = height * 0.5
+		cs.position.y = tall * 0.5
 		sb.add_child(cs)
 		add_child(sb)
 

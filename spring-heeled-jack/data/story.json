@@ -3,7 +3,6 @@
     "title": "Spring Heeled Jack",
     "note": "Every line of text in the game lives in this file. Each talk, line and document carries a speaker or source, a night and a trigger. Edit here; no code needs to change."
   },
-
   "cards": {
     "title": { "title": "SPRING HEELED JACK", "sub": "London, 1838" },
     "night1": { "title": "NIGHT ONE: Bearbinder Lane", "sub": "Old Ford. Late February, 1838." },
@@ -20,16 +19,27 @@
     },
     "epilogue_rest": { "title": "", "sub": "None of them was Jack Tolley." },
     "epilogue_mantle": { "title": "", "sub": "The boots were never found." },
-    "epilogue_ledger": { "title": "", "sub": "No one ever caught him." }
+    "epilogue_ledger": { "title": "", "sub": "No one ever caught him." },
+    "night1_end": { "title": "", "sub": "The cab turns west for Islington.\n\n(The Gilded Lantern is the next build step.)" }
   },
-
   "labels": {
     "hobb": "Sergeant Hobb",
-    "gate": "The garden gate",
+    "maud": "Maud Pepper",
+    "dobbs": "Mrs. Dobbs",
+    "gatepost": "Marks on the gatepost",
+    "latch": "Something on the latch",
+    "coil": "Something under the post",
+    "prints": "Marks in the gravel",
+    "scorch": "A mark on the iron",
+    "flowerbed": "The flowerbed",
     "rain_barrel": "Rain barrel",
-    "kitchen_door": "Kitchen door"
+    "rain_barrel_hide": "Get into the barrel",
+    "sheet": "Station sheet",
+    "sheet_behind": "Behind the sheet",
+    "desk_book": "Desk book",
+    "street_door": "Street door",
+    "cab": "The cab"
   },
-
   "talks": {
     "n1_hobb_gate": {
       "night": 1,
@@ -40,10 +50,142 @@
         { "speaker": "HOBB", "text": "In a cell at Lambeth Street, telling anyone who'll listen he's the Devil. Case shut by Saturday, Edmund." },
         { "speaker": "VALE", "text": "Then why am I standing in a wet garden?" },
         { "speaker": "HOBB", "text": "Because you're the only inspector in London who doesn't believe a confession." }
+      ],
+      "title": "Hobb, at the gate"
+    },
+    "n1_hobb_print": {
+      "night": 1,
+      "title": "Hobb, on the print",
+      "trigger": "Vale speaks to Hobb after finding the two sets of prints.",
+      "lines": [
+        { "speaker": "HOBB", "text": "Soot, Edmund. A sweep's boy on a lark, and Gosling's lad, I'd put my pension on it." },
+        { "speaker": "VALE", "text": "On a wet path, at eleven at night?" },
+        { "speaker": "HOBB", "text": "Boys are wet." },
+        { "speaker": "NOTEBOOK", "text": "Hobb has chosen a culprit who cannot answer back." }
+      ]
+    },
+    "n1_hobb_maud": {
+      "night": 1,
+      "title": "Hobb, on the girl",
+      "trigger": "Vale speaks to Hobb before he has heard Maud.",
+      "lines": [
+        { "speaker": "HOBB", "text": "The girl's on the kitchen step, with a lamp she won't put out. Go easy." }
+      ]
+    },
+    "n1_hobb_dobbs": {
+      "night": 1,
+      "title": "Hobb, on the washerwoman",
+      "trigger": "Vale speaks to Hobb before he has questioned Mrs. Dobbs.",
+      "lines": [
+        { "speaker": "HOBB", "text": "Mrs. Dobbs across the lane saw the lot. Twelve foot, she says. Write that down." }
+      ]
+    },
+    "n1_hobb_wall": {
+      "night": 1,
+      "title": "Hobb sends Vale round the wall",
+      "trigger": "Vale has heard Maud and made three finds, and speaks to Hobb.",
+      "lines": [
+        { "speaker": "HOBB", "text": "Walk the wall for me, Edmund. Outside, round to the far corner. If he came over, he left a mark doing it." },
+        { "speaker": "VALE", "text": "And you?" },
+        { "speaker": "HOBB", "text": "I'll mind the gate." }
+      ]
+    },
+    "n1_hobb_barrel": {
+      "night": 1,
+      "title": "Hobb, after the rain barrel",
+      "trigger": "Vale comes back to the gate after hiding in the rain barrel.",
+      "lines": [
+        { "speaker": "HOBB", "text": "Wire and tin, Edmund. Some tailor in Houndsditch is getting rich." },
+        { "speaker": "VALE", "text": "Wire and tin don't land like wet cloth." },
+        { "speaker": "HOBB", "text": "Then it's a very good tailor." },
+        { "speaker": "NOTEBOOK", "text": "Hobb did not ask what I saw." }
+      ]
+    },
+    "n1_hobb_coal": {
+      "night": 1,
+      "title": "Hobb, on the flowerbed",
+      "trigger": "Vale has found the dent in the flowerbed and tells Hobb.",
+      "lines": [
+        { "speaker": "VALE", "text": "There is a dent in the flowerbed, inside the far corner. Deep. Nothing round it." },
+        { "speaker": "HOBB", "text": "Coal. The coalman heaves the sack over to save his legs." },
+        { "speaker": "NOTEBOOK", "text": "A deep dent in wet earth. No tread, no scrape. Hobb says coal, and there is no coal." }
+      ]
+    },
+    "n1_maud_kitchen": {
+      "night": 1,
+      "title": "Maud Pepper, on the kitchen step",
+      "trigger": "Vale speaks to Maud for the first time.",
+      "lines": [
+        { "speaker": "VALE", "text": "Tell me what he said, Miss Pepper. His words, not yours." },
+        { "speaker": "MAUD", "text": "'I'm a policeman. Bring a light, we've caught Jack in the lane.' Like he was hailing a cab." },
+        { "speaker": "VALE", "text": "And you brought it." },
+        { "speaker": "MAUD", "text": "I saw it was a cloak, sir. I did see. But he said policeman, and you're meant to open for that." },
+        { "speaker": "VALE", "text": "It was not your fault." },
+        { "speaker": "MAUD", "text": "Whose, then? You lot told us to trust the coat." },
+        { "speaker": "NOTEBOOK", "text": "She opened the door for the word, not the man. Remember who gave her the word." },
+        { "speaker": "MAUD", "text": "He laughed like a gentleman. Then something else was on the roof, and he stopped laughing." },
+        { "speaker": "VALE", "text": "What did the second one sound like?" },
+        { "speaker": "MAUD", "text": "The first came down like a dropped tray. The other came down like wet washing." }
+      ]
+    },
+    "n1_maud_who_else": {
+      "night": 1,
+      "title": "Maud Pepper: who else was in the house",
+      "trigger": "Vale asks Maud 'Who else was in the house?'",
+      "lines": [
+        { "speaker": "MAUD", "text": "Nobody, sir. The master and missus were at the Haymarket, and cook was at her sister's in Stepney." },
+        { "speaker": "VALE", "text": "Who drove them?" },
+        { "speaker": "MAUD", "text": "Mr. Dunn, the coachman, sir. He'd not tell a soul." },
+        { "speaker": "NOTEBOOK", "text": "The house stood empty, and somebody knew it." }
+      ]
+    },
+    "n1_dobbs_see": {
+      "night": 1,
+      "title": "Mrs. Dobbs: what she saw",
+      "trigger": "Vale asks Mrs. Dobbs 'What did you see?'",
+      "lines": [
+        { "speaker": "MRS. DOBBS", "text": "A Devil, Inspector. Twelve foot if he was an inch. Eyes like two red coals." }
+      ]
+    },
+    "n1_dobbs_standing": {
+      "night": 1,
+      "title": "Mrs. Dobbs: where she stood",
+      "trigger": "Vale asks Mrs. Dobbs 'Where were you standing?'",
+      "lines": [
+        { "speaker": "MRS. DOBBS", "text": "Behind my washing. Four sheets and a shift on the line, and the lamp lit behind them." },
+        { "speaker": "VALE", "text": "So you saw him through the linen." },
+        { "speaker": "MRS. DOBBS", "text": "I saw him between the linen. That's different." }
+      ]
+    },
+    "n1_dobbs_hear": {
+      "night": 1,
+      "title": "Mrs. Dobbs: what she heard",
+      "trigger": "Vale asks Mrs. Dobbs 'What did you hear?'",
+      "lines": [
+        { "speaker": "MRS. DOBBS", "text": "Nothing. That's what I keep telling them. No boots on the cobbles, no gate." },
+        { "speaker": "MRS. DOBBS", "text": "He was in the yard, and then he was on the wall, and I never heard him do either." }
+      ]
+    },
+    "n1_dobbs_panic": {
+      "night": 1,
+      "title": "",
+      "trigger": "Vale has asked Mrs. Dobbs what she saw, what she heard and where she stood.",
+      "lines": [
+        { "speaker": "NOTEBOOK", "text": "Twelve foot, behind four sheets and a lamp. File under panic, with one true thing: no footsteps." }
+      ]
+    },
+    "n1_dobbs_who_else": {
+      "night": 1,
+      "title": "Mrs. Dobbs: who else was there",
+      "trigger": "Vale asks Mrs. Dobbs 'Who else was there?'",
+      "lines": [
+        { "speaker": "MRS. DOBBS", "text": "Gosling's cart, till noon. His boy left black feet all up my step." },
+        { "speaker": "VALE", "text": "And after noon?" },
+        { "speaker": "MRS. DOBBS", "text": "Rain till ten, Inspector. Nobody with soot on him came up this lane after, and I'd have heard." },
+        { "speaker": "NOTEBOOK", "text": "A sooty man in the lane would have been heard. Nothing was." }
       ]
     }
   },
-
   "lines": {
     "n1_lane_end": {
       "night": 1,
@@ -56,6 +198,241 @@
       "trigger": "The lantern runs out of oil, any night.",
       "speaker": "NOTEBOOK",
       "text": "The flask is dry."
+    },
+    "n1_station": {
+      "night": 1,
+      "trigger": "The night opens in the station front room.",
+      "speaker": "NOTEBOOK",
+      "text": "Hobb is out in the cab. He has left his desk as it is."
+    },
+    "n1_cab_ride": {
+      "night": 1,
+      "trigger": "In the cab to Old Ford, a few seconds in.",
+      "speaker": "NOTEBOOK",
+      "text": "He said he was a policeman, and asked her for a light. She brought it."
+    },
+    "n1_wall_early": {
+      "night": 1,
+      "trigger": "Vale starts along the outside of the garden wall before Hobb has sent him.",
+      "speaker": "NOTEBOOK",
+      "text": "The wall can wait. The gate first."
+    },
+    "n1_prints_high": {
+      "night": 1,
+      "trigger": "Vale looks at the gravel standing up, or with the lantern out.",
+      "speaker": "NOTEBOOK",
+      "text": "Marks in the gravel. I cannot read them from up here. The lantern, low."
+    },
+    "n1_scorch_dark": {
+      "night": 1,
+      "trigger": "Vale looks at the plate on the gate with the lantern out.",
+      "speaker": "NOTEBOOK",
+      "text": "Something on the iron. I need the light on it."
+    },
+    "n1_gate_again": {
+      "night": 1,
+      "trigger": "Eight minutes at Old Ford with a Key find still unfound.",
+      "speaker": "NOTEBOOK",
+      "text": "The gate again."
+    },
+    "n1_barrel_mutter": {
+      "night": 1,
+      "trigger": "Something has landed behind the wall and Vale is still standing in the open.",
+      "speaker": "NOTEBOOK",
+      "text": "The barrel."
+    }
+  },
+  "ui": {
+    "note": "Menu words and one-time key hints. Hints are small grey lines, shown once.",
+    "continue": "Continue",
+    "new": "Begin again",
+    "leave": "No more questions.",
+    "notebook_coat": "IN MY COAT",
+    "notebook_notes": "NOTES",
+    "notebook_copied": "COPIED",
+    "notebook_said": "SAID",
+    "notebook_dark": "[too dark to read]",
+    "notebook_turn": "A, D: turn the page",
+    "hint_move": "[W A S D: walk.   Mouse: look.   F: look closer.]",
+    "hint_notebook": "[Tab: the notebook]",
+    "hint_lantern": "[L: the lantern]",
+    "hint_crouch": "[C: crouch]",
+    "hint_run": "[Shift: hurry]",
+    "hint_rule": "[Lay the rule on the marks.   Esc: put it away.]",
+    "hint_turn": "[Turn it over.]",
+    "hint_breath": "[Hold Space: hold your breath]"
+  },
+  "nights": {
+    "1": {
+      "title": "NIGHT ONE: Bearbinder Lane",
+      "question": "Who attacked Maud, and how did he get the gate open?",
+      "finds": ["n1_gouges", "n1_oilcloth", "n1_coil", "n1_prints", "n1_scorch", "n1_sheet", "n1_peckham", "n1_flowerbed"]
+    }
+  },
+  "finds": {
+    "note": "Case-file finds. tier is key, careful or hidden. 'note' is what Vale writes when he makes the find. 'carried' finds go in his coat. 'copied' names the documents he copies into the notebook.",
+    "n1_gouges": {
+      "night": 1,
+      "tier": "key",
+      "name": "Claw gouges",
+      "where": "Gatepost",
+      "sketch": "gouges",
+      "trigger": "Vale lays his pocket rule on the marks on the east gatepost.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "Four gouges in the brick. An inch and a half apart, all four." },
+        { "speaker": "NOTEBOOK", "text": "The top one sits at six foot one. A tall man. Not twelve foot." }
+      ]
+    },
+    "n1_oilcloth": {
+      "night": 1,
+      "tier": "key",
+      "name": "White oilcloth strip",
+      "where": "Gate latch",
+      "sketch": "oilcloth",
+      "carried": true,
+      "trigger": "Vale takes the strip off the gate latch.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "White oilcloth, caught on the latch. Coach-hood cloth: Long Acre selvage, sold by the yard to carriage makers." },
+        { "speaker": "NOTEBOOK", "text": "His cloak came off a carriage. Money, and stables." }
+      ]
+    },
+    "n1_coil": {
+      "night": 1,
+      "tier": "key",
+      "name": "Steel coil",
+      "where": "Under the gatepost",
+      "sketch": "coil",
+      "carried": true,
+      "trigger": "Vale picks up the coil at the foot of the gatepost and turns it over.",
+      "stamp": "[stamped in the steel: J.P. CLERKENWELL]",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "A steel coil, snapped clean. Stamped J.P. Clerkenwell." },
+        { "speaker": "NOTEBOOK", "text": "Somebody was paid to make this." }
+      ]
+    },
+    "n1_prints": {
+      "night": 1,
+      "tier": "key",
+      "name": "Two sets of prints",
+      "where": "Gravel by the gate",
+      "sketch": "prints",
+      "trigger": "Vale crouches at the gravel with the lantern lit.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "A big boot. Square heel plate, a cleat at the toe." },
+        { "speaker": "NOTEBOOK", "text": "Beside it a small bare foot, in soot. The soot is still wet." }
+      ]
+    },
+    "n1_scorch": {
+      "night": 1,
+      "tier": "careful",
+      "name": "Scorch ring",
+      "where": "Iron gate",
+      "sketch": "scorch",
+      "trigger": "Vale holds the lit lantern to the plate on the gate.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "A scorch ring on the iron. Blue-green, at five foot ten: the height of a mouth." },
+        { "speaker": "NOTEBOOK", "text": "It smells of spirit of wine." }
+      ]
+    },
+    "n1_sheet": {
+      "night": 1,
+      "tier": "careful",
+      "name": "Station sheet and desk book",
+      "where": "Hobb's desk",
+      "sketch": "sheet",
+      "copied": ["n1_sheet", "n1_desk_book"],
+      "trigger": "Vale has read both the station sheet and the desk book, at the station before leaving.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "The sheet says Hoax. Action: none." },
+        { "speaker": "NOTEBOOK", "text": "The desk book has it entered at eight in the morning. She came at noon. Copied both." }
+      ]
+    },
+    "n1_peckham": {
+      "night": 1,
+      "tier": "careful",
+      "name": "Peckham letter",
+      "where": "Hobb's desk, behind the sheet",
+      "sketch": "letter",
+      "copied": ["n1_peckham"],
+      "trigger": "Vale looks behind the station sheet and reads the letter pinned there.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "A wager among men of rank: a ghost, a bear and a devil." },
+        { "speaker": "NOTEBOOK", "text": "The Commissioners have had this since January. Hobb still wrote Hoax." }
+      ]
+    },
+    "n1_flowerbed": {
+      "night": 1,
+      "tier": "hidden",
+      "name": "The flowerbed",
+      "where": "Far side of the wall",
+      "sketch": "dent",
+      "trigger": "After the rain barrel, Vale looks at the flowerbed inside the far corner of the wall.",
+      "note": [
+        { "speaker": "NOTEBOOK", "text": "One deep dent in the wet earth, as if a sack had dropped from a height." },
+        { "speaker": "NOTEBOOK", "text": "No tread. No scrape." }
+      ]
+    }
+  },
+  "docs": {
+    "note": "Readable props. Each is three sentences at most.",
+    "n1_sheet": {
+      "night": 1,
+      "title": "STATION SHEET",
+      "source": "Pinned over Sergeant Hobb's desk.",
+      "trigger": "Vale reads the sheet on the board behind the desk.",
+      "text": "PEPPER, M., housemaid, 17. Assailant cloaked, gave himself out as police. Action: none. Hoax. O.H."
+    },
+    "n1_desk_book": {
+      "night": 1,
+      "title": "DESK BOOK",
+      "source": "Open on the charge desk. Yesterday's page.",
+      "trigger": "Vale reads the desk book on Hobb's desk.",
+      "text": "8 o'clock a.m. Sheet entered: Old Ford, housemaid. Hoax. O.H.\n\nNoon. PEPPER, M., attends to give her account. Seen by Sgt. Hobb."
+    },
+    "n1_peckham": {
+      "night": 1,
+      "title": "FROM THE MANSION HOUSE",
+      "source": "Copied to the Commissioners of Police, January 1838.",
+      "trigger": "Vale reads the letter pinned behind the station sheet.",
+      "text": "A resident of Peckham writes that men of rank have wagered a companion would not dare frighten the villages round London in three shapes: a ghost, a bear and a devil."
+    }
+  },
+  "interviews": {
+    "note": "Topic menus. Each topic can be asked once. 'opening' plays the first time. 'after' plays once every topic it names has been asked.",
+    "maud": {
+      "night": 1,
+      "opening": "n1_maud_kitchen",
+      "topics": [
+        { "id": "who_else", "ask": "Who else was in the house?", "talk": "n1_maud_who_else", "flag": "n1_house_empty" }
+      ]
+    },
+    "dobbs": {
+      "night": 1,
+      "topics": [
+        { "id": "see", "ask": "What did you see?", "talk": "n1_dobbs_see" },
+        { "id": "hear", "ask": "What did you hear?", "talk": "n1_dobbs_hear" },
+        { "id": "standing", "ask": "Where were you standing?", "talk": "n1_dobbs_standing" },
+        { "id": "who_else", "ask": "Who else was there?", "talk": "n1_dobbs_who_else", "flag": "n1_asked_cart" }
+      ],
+      "after": {
+        "needs": ["see", "hear", "standing"],
+        "talk": "n1_dobbs_panic"
+      }
+    }
+  },
+  "captions": {
+    "note": "Small grey lines: what the town says when Vale stands near, and sounds that need a word.",
+    "n1_rumour_dobbs": {
+      "night": 1,
+      "trigger": "Vale first steps into Mrs. Dobbs's yard.",
+      "speaker": "A washerwoman in Old Ford",
+      "text": "\"It's the Devil, sir. It breathes blue fire.\""
+    },
+    "n1_horse": {
+      "night": 1,
+      "trigger": "Vale has been in the station front room for forty seconds.",
+      "speaker": "",
+      "text": "[in the street, the cab horse stamps]"
     }
   }
 }

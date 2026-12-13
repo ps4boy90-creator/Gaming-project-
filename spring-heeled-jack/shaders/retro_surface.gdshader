@@ -19,6 +19,7 @@ uniform float emission = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0);
 uniform float light_bands = 5.0;
 uniform float wobble_scale = 1.0;
+uniform bool cutout = false;
 
 varying vec3 v_pos;
 varying vec3 v_nrm;
@@ -50,6 +51,9 @@ void fragment() {
 		uv *= uv_scale;
 	}
 	vec4 t = texture(albedo_tex, uv);
+	if (cutout && t.a < 0.5) {
+		discard;
+	}
 	ALBEDO = t.rgb * tint.rgb;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;

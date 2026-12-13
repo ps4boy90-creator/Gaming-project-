@@ -4,7 +4,8 @@ extends Node
 ##
 ##   SHJ_PLAN=/path/plan.json  a list of steps (see _run)
 ##   SHJ_SKIP_CARDS=1          skip the title cards
-##   SHJ_LEVEL=old_ford        start in a given level
+##   SHJ_LEVEL=old_ford        start in a given level, as a new game
+##   SHJ_CONTINUE=1            with SHJ_SKIP_CARDS, load the save file
 
 var _steps: Array = []
 var _out := ""
@@ -54,6 +55,39 @@ func _run() -> void:
 			main.say(str(step["say"]))
 		if step.has("advance"):
 			main.text_box.advance()
+		if step.has("interact") and p.focus != null:
+			p.focus.interact(p)
+		if step.has("find"):
+			main.level.find(str(step["find"]))
+		if step.has("flag"):
+			var fl: Dictionary = step["flag"]
+			for k in fl:
+				Game.set_flag(k, fl[k])
+		if step.has("call"):
+			main.level.callv(str(step["call"]), step.get("args", []))
+		if step.has("choose"):
+			main.topic_menu.choose(int(step["choose"]))
+		if step.has("notebook"):
+			main.toggle_notebook()
+		if step.has("turn"):
+			main.notebook.turn(int(step["turn"]))
+		if step.has("close"):
+			main.reader.close()
+		if step.has("read_on"):
+			# Read through whatever text is up: boxes, documents and all.
+			var spent := 0.0
+			var quiet := 0.0
+			while quiet < float(step["read_on"]) and spent < 60.0:
+				if main.text_box.active:
+					main.text_box.advance()
+					main.text_box.advance()
+					quiet = 0.0
+				elif main.reader.active:
+					main.reader.close()
+					quiet = 0.0
+				await get_tree().create_timer(0.12).timeout
+				quiet += 0.12
+				spent += 0.12
 		if step.has("set"):
 			var s: Dictionary = step["set"]
 			for k in s:
@@ -66,7 +100,10 @@ func _run() -> void:
 			print("HARNESS ", step["print"], " pos=", p.global_position, " oil=%.3f" % p.lantern.oil,
 				" lit=", p.lantern.lit, " stamina=%.2f" % p.stamina, " lungs=%.2f" % p.lungs,
 				" crouch=", p.crouching, " lean=%.2f" % p.lean, " focus=", p.focus.label() if p.focus else "-",
-				" floor=", p.floor_surface(), " fps=", Engine.get_frames_per_second())
+				" floor=", p.floor_surface(), " fps=", Engine.get_frames_per_second(),
+				" level=", Game.level_id, " finds=", Game.finds.keys(), " coat=", Game.carried,
+				" notes=", Game.notes.size(), " talks=", Game.talk_log.size(), " locked=", Game.input_locked,
+				" seated=", p.seated, " heart=%.2f" % p.heart_strain, " beat=", main.level.get("_beat") if main.level else "")
 		if step.has("shot") and DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()

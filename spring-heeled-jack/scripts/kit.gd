@@ -304,3 +304,247 @@ static func cottage(width: float, depth: float, tex := "plaster_soot", lit := fa
 	n.add_child(window(Vector3(-width * 0.22, 1.5, depth * 0.5 + 0.01), lit, Vector2(0.8, 0.9)))
 	n.add_child(_door_quad(Vector3(width * 0.2, 1.02, depth * 0.5 + 0.01)))
 	return n
+
+
+## A flat quad carrying a cut-out mark: a print, a gouge, a scorch. Faces +Z
+## standing, or up when `flat` is true.
+static func decal(tex: String, size: Vector2, at: Vector3, flat := false, tint := Color.WHITE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	mi.material_override = Assets.decal(tex, tint)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	if flat:
+		mi.rotation.x = -PI * 0.5
+	return mi
+
+
+## A sheet of paper: pinned to a board, lying on a desk. Faces +Z, or up.
+static func paper(size: Vector2, at: Vector3, flat := false, tint := Color.WHITE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = Assets.SURFACE_SHADER
+	m.set_shader_parameter("albedo_tex", Assets.texture("paper"))
+	m.set_shader_parameter("triplanar", false)
+	m.set_shader_parameter("uv_scale", 1.0)
+	m.set_shader_parameter("tint", tint)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	if flat:
+		mi.rotation.x = -PI * 0.5
+	return mi
+
+
+## Interior shell: floor, ceiling and four walls with a dark wainscot. The
+## room is centred on its origin, floor at y = 0. One flickering light per
+## room is the level's business, not the kit's.
+static func room(size: Vector3, wall_tex := "plaster_soot", floor_tex := "boards") -> Node3D:
+	var n := Node3D.new()
+	var t := 0.24
+	n.add_child(ground(Vector2(size.x, size.z), floor_tex, "wood"))
+	n.add_child(box(Vector3(size.x, 0.2, size.z), "plaster_soot", Vector3(0, size.y + 0.1, 0)))
+	for side in [-1.0, 1.0]:
+		n.add_child(box(Vector3(size.x + t * 2.0, size.y, t), wall_tex, Vector3(0, size.y * 0.5, side * (size.z + t) * 0.5)))
+		n.add_child(box(Vector3(t, size.y, size.z), wall_tex, Vector3(side * (size.x + t) * 0.5, size.y * 0.5, 0)))
+		n.add_child(box(Vector3(size.x, 1.0, 0.04), "wainscot", Vector3(0, 0.5, side * (size.z * 0.5 - 0.02)), false))
+		n.add_child(box(Vector3(0.04, 1.0, size.z), "wainscot", Vector3(side * (size.x * 0.5 - 0.02), 0.5, 0), false))
+	return n
+
+
+## A plain desk or counter: a top on two pedestals.
+static func desk(width := 1.8, depth := 0.8, height := 0.95) -> Node3D:
+	var n := Node3D.new()
+	n.add_child(box(Vector3(width, 0.06, depth), "wood", Vector3(0, height - 0.03, 0)))
+	n.add_child(box(Vector3(width - 0.1, height - 0.06, depth - 0.1), "wood_dark", Vector3(0, (height - 0.06) * 0.5, 0)))
+	return n
+
+
+## An oil lamp for a desk or a doorstep. Returns the node with a "light" meta.
+static func oil_lamp(energy := 1.6, reach := 6.0) -> Node3D:
+	var n := Node3D.new()
+	n.add_child(cylinder(0.05, 0.07, 0.10, "brass", Vector3(0, 0.05, 0), 6))
+	var glass := MeshInstance3D.new()
+	var gb := BoxMesh.new()
+	gb.size = Vector3(0.07, 0.16, 0.07)
+	glass.mesh = gb
+	var gm := Assets.unlit("white", Assets.LAMP, 1.2)
+	gm.set_shader_parameter("flicker", 0.4)
+	glass.material_override = gm
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass.position = Vector3(0, 0.18, 0)
+	n.add_child(glass)
+	var l := OmniLight3D.new()
+	l.light_color = Assets.LAMP
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = true
+	l.shadow_bias = 0.08
+	l.position = Vector3(0, 0.32, 0)
+	n.add_child(l)
+	var flick := LampFlicker.new()
+	flick.light = l
+	flick.amount = 0.12
+	n.add_child(flick)
+	n.set_meta("light", l)
+	return n
+
+
+## A cart or coach wheel on its edge, axle along X.
+static func wheel(radius: float) -> Node3D:
+	var n := Node3D.new()
+	# A thin dark disc stands in for the gaps; rim, spokes and hub sit proud of it.
+	var back := cylinder(radius * 0.93, radius * 0.93, 0.02, "cloth_black", Vector3.ZERO, 12)
+	back.rotation.z = PI * 0.5
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(back)
+	var spokes := 8
+	for i in spokes:
+		var a := float(i) / spokes * TAU
+		var spoke := box(Vector3(0.05, radius * 0.92, 0.045), "wood_dark", Vector3(0, sin(a), cos(a)) * radius * 0.5, false)
+		spoke.rotation.x = PI * 0.5 - a
+		n.add_child(spoke)
+		# The rim, one short felloe between each pair of spokes.
+		var mid := a + PI / spokes
+		var chord := 2.0 * radius * sin(PI / spokes) + 0.02
+		var rim := box(Vector3(0.075, 0.07, chord), "wood_dark", Vector3(0, sin(mid), cos(mid)) * radius * 0.955, false)
+		rim.rotation.x = PI * 0.5 - mid
+		n.add_child(rim)
+	var hub := cylinder(radius * 0.17, radius * 0.17, 0.16, "iron", Vector3.ZERO, 6)
+	hub.rotation.z = PI * 0.5
+	n.add_child(hub)
+	return n
+
+
+## A cab horse: boxes. It only has to stand in a lane and be a horse-shaped dark.
+static func horse() -> Node3D:
+	var n := Node3D.new()
+	n.add_child(box(Vector3(0.50, 0.62, 1.55), "horse", Vector3(0, 1.22, 0), false))
+	var neck := box(Vector3(0.30, 0.75, 0.36), "horse", Vector3(0, 1.72, -0.86), false)
+	neck.rotation.x = -0.55
+	n.add_child(neck)
+	var head := box(Vector3(0.24, 0.30, 0.62), "horse", Vector3(0, 1.98, -1.30), false)
+	head.rotation.x = 0.5
+	n.add_child(head)
+	for x in [-0.17, 0.17]:
+		for z in [-0.62, 0.62]:
+			n.add_child(box(Vector3(0.13, 0.95, 0.13), "horse", Vector3(x, 0.475, z), false))
+	n.add_child(box(Vector3(0.08, 0.55, 0.08), "horse", Vector3(0, 1.05, 0.84), false))
+	n.add_child(blocker(Vector3(0.7, 2.0, 2.4), Vector3(0, 1.0, -0.3)))
+	return n
+
+
+## A hackney coach with its horse and the driver's box. Faces -Z. Returns the
+## node with a "driver_seat" meta: where a seated Figure goes.
+static func cab() -> Node3D:
+	var n := Node3D.new()
+	var black := Color(0.42, 0.42, 0.46)
+	# The body, hung high over the wheels: a narrow tub below, the wider box above.
+	n.add_child(box(Vector3(1.20, 0.55, 1.55), "coat_dark", Vector3(0, 1.02, 0.3), false, "", black))
+	n.add_child(box(Vector3(1.45, 1.05, 1.95), "coat_dark", Vector3(0, 1.80, 0.3), false, "", black))
+	n.add_child(box(Vector3(1.57, 0.07, 2.10), "cloth_black", Vector3(0, 2.36, 0.3), false))
+	# A luggage rail on the roof.
+	for z in [-0.6, 1.2]:
+		n.add_child(box(Vector3(1.40, 0.09, 0.04), "iron", Vector3(0, 2.44, z), false))
+	for side in [-1.0, 1.0]:
+		var pane := quad("window_dark", Vector2(0.46, 0.44), Vector3(side * 0.728, 1.98, 0.3))
+		pane.rotation.y = side * PI * 0.5
+		n.add_child(pane)
+		# The door: a paler frame round the glass and down to the step.
+		n.add_child(box(Vector3(0.02, 1.02, 0.04), "wood_dark", Vector3(side * 0.73, 1.80, -0.02), false))
+		n.add_child(box(Vector3(0.02, 1.02, 0.04), "wood_dark", Vector3(side * 0.73, 1.80, 0.62), false))
+		n.add_child(box(Vector3(0.02, 0.04, 0.68), "wood_dark", Vector3(side * 0.73, 1.70, 0.3), false))
+		n.add_child(box(Vector3(0.03, 0.03, 0.12), "brass", Vector3(side * 0.745, 1.62, 0.52), false))
+		n.add_child(box(Vector3(0.22, 0.03, 0.34), "iron", Vector3(side * 0.74, 0.62, 0.3), false))
+		var rear := wheel(0.66)
+		rear.position = Vector3(side * 0.82, 0.66, 0.98)
+		n.add_child(rear)
+		var front := wheel(0.46)
+		front.position = Vector3(side * 0.78, 0.46, -0.92)
+		n.add_child(front)
+		# Shafts to the horse.
+		n.add_child(box(Vector3(0.06, 0.06, 2.5), "wood_dark", Vector3(side * 0.36, 1.08, -2.35), false))
+		# A carriage lamp each side of the box.
+		n.add_child(box(Vector3(0.10, 0.20, 0.10), "iron", Vector3(side * 0.70, 1.78, -0.78), false))
+		var glow := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(0.065, 0.11, 0.105)
+		glow.mesh = gm
+		glow.material_override = Assets.unlit("window_lit", Color.WHITE, 1.1)
+		glow.position = Vector3(side * 0.722, 1.77, -0.78)
+		n.add_child(glow)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Assets.LAMP
+	lamp.light_energy = 0.45
+	lamp.omni_range = 3.2
+	lamp.omni_attenuation = 1.5
+	lamp.position = Vector3(0, 1.9, -1.25)
+	n.add_child(lamp)
+	# Axles and the perch under the body.
+	n.add_child(box(Vector3(1.60, 0.07, 0.07), "iron", Vector3(0, 0.66, 0.98), false))
+	n.add_child(box(Vector3(1.52, 0.07, 0.07), "iron", Vector3(0, 0.46, -0.92), false))
+	n.add_child(box(Vector3(0.10, 0.10, 2.0), "wood_dark", Vector3(0, 0.70, 0.03), false))
+	# The driver's box and footboard.
+	n.add_child(box(Vector3(1.15, 0.45, 0.50), "wood_dark", Vector3(0, 1.42, -0.98), false))
+	n.add_child(box(Vector3(1.15, 0.60, 0.06), "wood_dark", Vector3(0, 1.00, -1.22), false))
+	var foot := box(Vector3(1.15, 0.05, 0.42), "wood_dark", Vector3(0, 0.98, -1.42), false)
+	foot.rotation.x = 0.35
+	n.add_child(foot)
+	n.set_meta("driver_seat", Vector3(0, 1.24, -1.0))
+	var h := horse()
+	h.position = Vector3(0, 0, -2.9)
+	n.add_child(h)
+	n.add_child(blocker(Vector3(1.7, 2.4, 2.9), Vector3(0, 1.2, 0.0)))
+	return n
+
+
+## A snapped steel spring: a short helix of small bars.
+static func coil(radius := 0.022, length := 0.085, turns := 3.0) -> Node3D:
+	var n := Node3D.new()
+	var steps := int(turns * 8.0)
+	for i in steps:
+		var a := float(i) / 8.0 * TAU
+		var seg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(radius * 0.86, 0.007, 0.007)
+		seg.mesh = bm
+		seg.material_override = Assets.mat("steel", 1.0, Color.WHITE, false, true)
+		seg.position = Vector3(cos(a) * radius, float(i) / steps * length - length * 0.5, sin(a) * radius)
+		seg.rotation.y = -a + PI * 0.5
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(seg)
+	# The seat plate at one end, where the maker's stamp goes.
+	var plate := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(radius * 2.4, 0.006, radius * 2.4)
+	plate.mesh = pm
+	plate.material_override = Assets.mat("steel", 1.0, Color(0.8, 0.8, 0.85), false, true)
+	plate.position = Vector3(0, -length * 0.5 - 0.004, 0)
+	n.add_child(plate)
+	var stamp := decal("decal_stamp", Vector2(radius * 2.0, radius * 1.0), Vector3(0, -length * 0.5 - 0.0075, 0))
+	stamp.rotation.x = PI * 0.5
+	n.add_child(stamp)
+	return n
+
+
+## A flat textured rectangle: a door in a wall, a clock face. Faces +Z.
+static func quad(tex: String, size: Vector2, at: Vector3, tint := Color.WHITE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = Assets.SURFACE_SHADER
+	m.set_shader_parameter("albedo_tex", Assets.texture(tex))
+	m.set_shader_parameter("triplanar", false)
+	m.set_shader_parameter("uv_scale", 1.0)
+	m.set_shader_parameter("tint", tint)
+	mi.material_override = m
+	mi.position = at
+	return mi

@@ -46,6 +46,11 @@ var can_look := true
 var noise_radius := 0.0
 ## Set by hiding spots: the longer a guard lingers, the louder the heartbeat.
 var heart_strain := 0.0
+## True while Vale is sat in a barrel, a crate or a cab: he can look and hold
+## his breath, and cannot walk.
+var seated := false
+## A small rotation laid over the view: a cab on a rutted road.
+var jolt := Vector3.ZERO
 
 var head: Node3D
 var camera: Camera3D
@@ -64,6 +69,9 @@ var _gasp_lock := 0.0
 var _regen_delay := 0.0
 var _eye := EYE_STAND
 var _step_index := 0
+var _seat_eye := EYE_CROUCH
+var _view_locked := false
+var _view_tween: Tween
 
 
 func _ready() -> void:
@@ -134,7 +142,7 @@ func look(amount: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var active := can_move and not Game.input_locked
+	var active := can_move and not seated and not Game.input_locked
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length_squared() > 0.0:
 		look(stick * delta * 2.4)
@@ -183,21 +191,24 @@ func _physics_process(delta: float) -> void:
 	var k := clampf(delta * ACCEL, 0.0, 1.0)
 	velocity.x = lerpf(velocity.x, target.x, k)
 	velocity.z = lerpf(velocity.z, target.z, k)
-	if not is_on_floor():
-		velocity.y -= float(ProjectSettings.get_setting("physics/3d/default_gravity")) * delta
+	if seated:
+		velocity = Vector3.ZERO
 	else:
-		velocity.y = -0.5
-	move_and_slide()
+		if not is_on_floor():
+			velocity.y -= float(ProjectSettings.get_setting("physics/3d/default_gravity")) * delta
+		else:
+			velocity.y = -0.5
+		move_and_slide()
 
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	_update_steps(delta, flat_speed)
-	_update_breath(delta, active)
+	_update_breath(delta, (active or seated) and not Game.input_locked and not _view_locked)
 	_update_body(delta, flat_speed, active)
 	_update_focus(active)
 
 	if active and Input.is_action_just_pressed("interact") and focus != null:
 		focus.interact(self)
-	if active and Input.is_action_just_pressed("lantern"):
+	if (active or seated) and not Game.input_locked and not _view_locked and Input.is_action_just_pressed("lantern"):
 		lantern.toggle()
 
 
@@ -282,6 +293,8 @@ func _gasp() -> void:
 func _update_body(delta: float, flat_speed: float, active: bool) -> void:
 	# Crouch: lower the eye and the capsule together.
 	var target_eye := EYE_CROUCH if crouching else EYE_STAND
+	if seated:
+		target_eye = _seat_eye
 	_eye = lerpf(_eye, target_eye, clampf(delta * 8.0, 0.0, 1.0))
 	var h := HEIGHT_CROUCH if crouching else HEIGHT_STAND
 	if absf(_capsule.height - h) > 0.01:
@@ -304,6 +317,10 @@ func _update_body(delta: float, flat_speed: float, active: bool) -> void:
 	_lean_pivot.position.y = -absf(lean) * 0.06
 	_lean_pivot.rotation.z = -lean * LEAN_ROLL
 	head.rotation.x = pitch
+	if not _view_locked:
+		camera.rotation = jolt
+	# Crouched, the lantern comes down with him: light held low reads the ground.
+	lantern.held_low = crouching and not seated
 
 	lantern.set_sway(Vector3(-bob_x * 1.6, -absf(bob_y) * 1.4 + sin(_bob) * 0.006, 0.0))
 
@@ -352,6 +369,60 @@ func place(at: Transform3D) -> void:
 	rotation = Vector3(0.0, at.basis.get_euler().y, 0.0)
 	pitch = 0.0
 	velocity = Vector3.ZERO
+
+
+# ------------------------------------------------------- seats and close looks
+
+## Sit Vale somewhere he cannot walk from: a barrel, a crate, a cab bench.
+func seat(at: Vector3, yaw: float, eye_height: float) -> void:
+	seated = true
+	crouching = false
+	_seat_eye = eye_height
+	collision_mask = 0
+	global_position = at
+	rotation.y = yaw
+	pitch = 0.0
+	velocity = Vector3.ZERO
+
+
+func unseat(at: Vector3) -> void:
+	seated = false
+	collision_mask = Game.LAYER_WORLD
+	global_position = at
+	velocity = Vector3.ZERO
+
+
+## Take the view off Vale's shoulders and put it somewhere: close on a mark,
+## down at the gravel. He cannot move or look until unlock_view().
+func lock_view(target: Transform3D, seconds := 0.6) -> void:
+	_view_locked = true
+	can_move = false
+	can_look = false
+	lantern.close_work = true
+	var from := camera.global_transform
+	camera.top_level = true
+	camera.global_transform = from
+	if _view_tween != null:
+		_view_tween.kill()
+	_view_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_view_tween.tween_property(camera, "global_transform", target, seconds)
+	await _view_tween.finished
+
+
+func unlock_view(seconds := 0.45) -> void:
+	if not _view_locked:
+		return
+	if _view_tween != null:
+		_view_tween.kill()
+	_view_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_view_tween.tween_property(camera, "global_transform", _lean_pivot.global_transform, seconds)
+	await _view_tween.finished
+	camera.top_level = false
+	camera.transform = Transform3D.IDENTITY
+	lantern.close_work = false
+	_view_locked = false
+	can_move = true
+	can_look = true
 
 
 func save_state() -> Dictionary:

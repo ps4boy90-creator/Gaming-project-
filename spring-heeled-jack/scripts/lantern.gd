@@ -15,6 +15,7 @@ const RANGE_EMPTY := 3.2
 const ENERGY_FULL := 2.3
 const ENERGY_EMPTY := 0.9
 const STRIKE_TIME := 0.55
+const MATCH_SECONDS := 7.0
 
 ## 1.0 is a full flask.
 var oil := 1.0
@@ -25,6 +26,9 @@ var spirit := 0.0
 var draught := 0.0
 ## Held low to the ground for a careful look.
 var held_low := false
+## Set while Vale has his face close to something: the lantern comes back to
+## his shoulder so its light falls on the thing and not behind it.
+var close_work := false
 ## Slower hand while carrying someone.
 var burning := true
 
@@ -38,6 +42,7 @@ var _t := 0.0
 var _striking := 0.0
 var _flare := 0.0
 var _gutter := 0.0
+var _match := 0.0
 var _base_pos := Vector3.ZERO
 var _sway := Vector3.ZERO
 
@@ -121,6 +126,7 @@ func _process(delta: float) -> void:
 			_finish_strike()
 	_flare = maxf(_flare - delta * 2.5, 0.0)
 	_gutter = maxf(_gutter - delta, 0.0)
+	_match = maxf(_match - delta, 0.0)
 
 	if lit and burning:
 		oil = maxf(oil - delta / BURN_SECONDS, 0.0)
@@ -140,13 +146,16 @@ func _process(delta: float) -> void:
 	var k := pow(oil, 0.6)
 	var target_energy := lerpf(ENERGY_EMPTY, ENERGY_FULL, k) * flick if lit else 0.0
 	target_energy += _flare * 1.6
+	# A dry flask: the match alone, for as long as it lasts.
+	if not lit and _match > 0.0:
+		target_energy += 0.55 * minf(_match, 1.0) * (0.85 + 0.15 * sin(_t * 19.0))
 	_light.light_energy = lerpf(_light.light_energy, target_energy, clampf(delta * 18.0, 0.0, 1.0))
 	_light.omni_range = lerpf(RANGE_EMPTY, RANGE_FULL, k) * (0.97 + 0.03 * flick) if lit else 2.5
 	_light.light_color = Assets.LAMP.lerp(Assets.SPIRIT, spirit)
 	_light.visible = _light.light_energy > 0.01
 	_light.position = Vector3(-0.05, 0.10, -0.18) + Vector3(sin(_t * 13.0), sin(_t * 17.0), 0.0) * 0.006
 
-	var burning_now := lit or _flare > 0.05
+	var burning_now := lit or _flare > 0.05 or _match > 0.0
 	_glass.visible = burning_now
 	_dark_glass.visible = not burning_now
 	var warm := Color.WHITE.lerp(Assets.SPIRIT * 1.2, spirit)
@@ -158,7 +167,9 @@ func _process(delta: float) -> void:
 	var target := _base_pos + _sway
 	if held_low:
 		target += Vector3(-0.08, -0.22, -0.12)
-	if not lit:
+	if close_work:
+		target = _base_pos + Vector3(-0.06, 0.05, 0.55)
+	elif not lit:
 		target += Vector3(0.03, -0.07, 0.03)
 	position = position.lerp(target, clampf(delta * 7.0, 0.0, 1.0))
 
@@ -200,6 +211,14 @@ func _finish_strike() -> void:
 	if oil > 0.0:
 		lit = true
 		lit_changed.emit(true)
+	else:
+		_match = MATCH_SECONDS
+
+
+## True while there is any flame to see by: the lamp, or a match when the
+## flask is dry. A dry flask never shuts Vale out of a find.
+func gives_light() -> bool:
+	return lit or _match > 0.0
 
 
 func refill(amount := 1.0) -> void:
