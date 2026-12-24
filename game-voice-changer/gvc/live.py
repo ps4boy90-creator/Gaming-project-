@@ -5,7 +5,7 @@ from __future__ import annotations
 import queue
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -14,6 +14,8 @@ from .dsp import AutoGain, SpeechGate, StreamResampler, limit, rms_db
 from .engine import SAMPLE_RATE, VoiceEngine
 
 BASE_GUARD = 0.020      # spare audio kept ready to hide small hiccups
+AUDIBLE_DB = -50.0      # a gap after anything quieter than this cannot be heard
+CATCH_UP = 0.060        # running this much later than planned means: skip ahead
 MAX_GUARD = 0.120
 WAKE_SECONDS = 12.0     # Bluetooth headsets and sleeping devices need a while before the first sound
 LOST_SECONDS = 3.0      # after that, this much nothing means the microphone is gone
@@ -36,6 +38,7 @@ class Status:
     talking: bool = False
     load: float = 0.0               # compute time / audio time; must stay well below 1
     dropouts: int = 0
+    dropout_times: list = field(default_factory=list)       # seconds since the session started
     delay: float = 0.0              # seconds from mouth to virtual microphone
 
 
@@ -50,35 +53,49 @@ class Playout:
         self._playing = False
         self.more_coming = False    # speech is still being converted: running dry is a dropout
         self.dropouts = 0
+        self.ran_dry_db: list[int] = []     # how loud it was each time, for the self-test
+        self._last = np.zeros(0, np.float32)
 
-    def push(self, audio: np.ndarray, rate: int, delay: float, limit_seconds: float) -> None:
-        """Queue audio. `delay` is how long to wait if nothing is playing right now."""
+    def push(self, audio: np.ndarray, rate: int, delay: float) -> None:
+        """Queue audio whose first sample should be heard `delay` seconds from now."""
         if self._resampler is None or self._resampler.rate_in != rate:
             self._resampler = StreamResampler(rate, self.rate)
         audio = self._resampler.process(audio)
         if not len(audio):
             return
+        wait = int(max(0.0, delay) * self.rate)
+        fade = self.rate // 200
         with self._lock:
-            if not self._playing:
-                fade = min(len(audio), self.rate // 300)
+            if self._playing:
+                late = len(self._buffer) - wait
+                if late > CATCH_UP * self.rate and len(self._buffer) >= late + fade:
+                    # Sound piled up, for example while a device woke up, or the two devices'
+                    # clocks drifted apart. Jump over the surplus instead of lagging for good.
+                    ramp = np.linspace(0, 1, fade, dtype=np.float32)
+                    joined = self._buffer[:fade] * (1 - ramp) + self._buffer[late : late + fade] * ramp
+                    self._buffer = np.concatenate([joined, self._buffer[late + fade :]])
+            else:
+                fade = min(len(audio), fade)
                 audio = audio.copy()
                 audio[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
-                audio = np.concatenate([np.zeros(int(max(0.0, delay) * self.rate), np.float32), audio])
+                audio = np.concatenate([np.zeros(wait, np.float32), audio])
                 self._playing = True
             self._buffer = np.concatenate([self._buffer, audio])
-            excess = len(self._buffer) - int(limit_seconds * self.rate)
-            if excess > 0:          # the device stalled; catch up instead of lagging forever
-                self._buffer = self._buffer[excess:]
 
     def read(self, count: int) -> np.ndarray:
         with self._lock:
             out = self._buffer[:count]
             self._buffer = self._buffer[count:]
             if len(out) == count:
+                self._last = out[-self.rate // 100 :]
                 return out
             if self._playing:
                 self._playing = False
-                self.dropouts += self.more_coming
+                # Running dry between two sentences is normal; in the middle of a sound it is not.
+                before = np.concatenate([self._last, out])[-self.rate // 100 :]
+                if self.more_coming:
+                    self.ran_dry_db.append(round(rms_db(before)))
+                    self.dropouts += rms_db(before) > AUDIBLE_DB
                 fade = min(len(out), self.rate // 200)
                 out = out.copy()
                 if fade:
@@ -102,6 +119,7 @@ class Converter:
         self.controls = controls
         self.input_rate = input_rate
         self.guard = BASE_GUARD
+        self.slowest = 0.030        # longest recent conversion, seconds; playback must allow for it
         self.load = 0.0
         self.gate = SpeechGate(controls.threshold_db)
         self.gain = AutoGain(level_db=speech_level_db)
@@ -109,8 +127,13 @@ class Converter:
         self._skip = 0
         self._was_changed = controls.changed
 
+    @property
+    def delay(self) -> float:
+        """Seconds from a sound reaching `feed` to it being played."""
+        return self.guard + (self.engine.delay + self.slowest if self.controls.changed else 0.0)
+
     def feed(self, mic: np.ndarray) -> tuple[np.ndarray, int, float]:
-        """Returns (audio, its sample rate, how long to hold it if nothing is playing)."""
+        """Returns (audio, its sample rate, seconds from now until it should be heard)."""
         controls = self.controls
         switched = controls.changed != self._was_changed
         self._was_changed = controls.changed
@@ -127,15 +150,17 @@ class Converter:
         self._skip += preroll
         started = time.perf_counter()
         out = self.engine.process(self.gain.process(speech, controls.threshold_db))
-        load = (time.perf_counter() - started) * SAMPLE_RATE / len(speech)
-        self.load += (load - self.load) * min(1.0, len(speech) / SAMPLE_RATE)
+        spent = time.perf_counter() - started
+        self.load += (spent * SAMPLE_RATE / len(speech) - self.load) * min(1.0, len(speech) / SAMPLE_RATE)
+        if len(out):
+            self.slowest = max(spent, self.slowest + (spent - self.slowest) * 0.01)
         # The first samples after a pause are the pause itself; dropping as many as the
         # pre-roll added keeps the total delay constant.
         dropped = min(self._skip, len(out))
         self._skip -= dropped
         out = out[dropped:]
         age = self.engine.pending + len(out) / SAMPLE_RATE
-        return limit(out * controls.volume), SAMPLE_RATE, self.engine.delay + self.guard - age
+        return limit(out * controls.volume), SAMPLE_RATE, self.delay - age - spent
 
 
 class LiveSession:
@@ -154,6 +179,7 @@ class LiveSession:
         self._blocks: queue.SimpleQueue = queue.SimpleQueue()
         self._running = True
         self._heard_microphone = False
+        self._started = time.perf_counter()
         self._streams = []
 
         extra = sd.WasapiSettings(auto_convert=True) if windows.IS_WINDOWS else None
@@ -248,15 +274,15 @@ class LiveSession:
         for playout in playouts:
             quiet = playout is self._headphones and not controls.hear_myself
             if len(audio):
-                playout.push(audio * 0 if quiet else audio, rate, delay, converter.engine.delay + 0.35)
+                playout.push(audio * 0 if quiet else audio, rate, delay)
             playout.more_coming = talking
 
         if self._main.dropouts != status.dropouts:
             status.dropouts = self._main.dropouts
+            status.dropout_times.append(round(time.perf_counter() - self._started, 2))
             converter.guard = min(MAX_GUARD, converter.guard + 0.015)
         status.talking = converter.gate.open
         status.load = converter.load
-        path = converter.engine.delay if controls.changed else 0.0
-        status.delay = path + converter.guard + self._device_delay
+        status.delay = converter.delay + self._device_delay
         level = rms_db(audio) if len(audio) else status.output_db - 1.0
         status.output_db = max(level, status.output_db - 1.0)

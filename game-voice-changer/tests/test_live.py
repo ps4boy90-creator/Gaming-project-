@@ -24,7 +24,7 @@ def run(engine, controls, mic, rate=48000, block=480, each=None):
             each(i / rate, controls)
         audio, audio_rate, delay = converter.feed(mic[i : i + block])
         if len(audio):
-            playout.push(audio, audio_rate, delay, engine.delay + 0.35)
+            playout.push(audio, audio_rate, delay)
         playout.more_coming = converter.gate.open or not controls.changed
         played.append(playout.read(block))
     return np.concatenate(played), playout, converter
@@ -58,7 +58,7 @@ def test_steady_delay_and_no_dropouts(engine, mic):
         x, y = a[part] - a[part].mean(), b[part] - b[part].mean()
         lags = range(0, 80)
         best = max(lags, key=lambda k: float(np.dot(x[: len(x) - k], y[k:])))
-        expected = engine.delay + converter.guard
+        expected = converter.delay
         assert abs(best * 0.01 - expected) <= 0.05, (best, expected)
 
 
@@ -84,19 +84,64 @@ def test_real_voice_switch(engine, mic):
 
 def test_playout_counts_dropouts_only_during_speech():
     p = Playout(16000)
-    p.push(np.ones(800, np.float32), 16000, 0.0, 1.0)
+    p.push(np.ones(800, np.float32), 16000, 0.0)
     p.more_coming = False
     p.read(1600)
     assert p.dropouts == 0
-    p.push(np.ones(800, np.float32), 16000, 0.0, 1.0)
+    p.push(np.ones(800, np.float32), 16000, 0.0)
     p.more_coming = True
     p.read(1600)
     p.read(1600)
     assert p.dropouts == 1
 
 
-def test_playout_does_not_fall_behind_forever():
-    p = Playout(16000)
-    for _ in range(100):
-        p.push(np.ones(1600, np.float32), 16000, 0.0, 0.5)
-    assert len(p._buffer) <= 8000
+def test_catches_up_after_sound_piled_up(mic):
+    """A device that wakes up late delivers a pile of old sound; that must not become lasting delay."""
+    block, pile = 480, 48000
+    playout, played = Playout(48000), []
+    playout.push(mic[:pile], 48000, 0.02)
+    for i in range(pile, 48000 * 6, block):
+        playout.push(mic[i : i + block], 48000, 0.02)
+        played.append(playout.read(block))
+    assert len(playout._buffer) < 0.09 * 48000
+    out = np.concatenate(played)
+    now, heard = mic[48000 * 4 : 48000 * 5], out[48000 * 3 : 48000 * 4]
+    a, b = envelope(now, 480), envelope(heard, 480)
+    lag = max(range(60), key=lambda k: float(np.corrcoef(a[: 100 - k], b[k:])[0, 1]) if k < 60 else -1)
+    assert lag <= 8
+
+
+def test_a_slow_chunk_does_not_break_the_sound(engine, mic, monkeypatch):
+    """Playback allows for the slowest recent conversion, on a clock where converting takes time."""
+    clock = [0.0]
+    monkeypatch.setattr("gvc.live.time.perf_counter", lambda: clock[0])
+    process, calls = engine.process, [0]
+
+    def slow(x):
+        out = process(x)
+        if len(out):
+            calls[0] += 1
+            clock[0] += 0.045 if calls[0] % 7 == 0 else 0.012
+        return out
+
+    engine.process = slow
+    converter, playout, block = Converter(engine, Controls(), 48000), Playout(48000), 480
+    engine.reset()
+    next_mic, next_play, i = 0.0, 0.0, 0
+    while i < len(mic) - block:
+        if next_play <= max(clock[0], next_mic):       # the sound card asks every 10 ms no matter what
+            playout.read(block)
+            next_play += 0.01
+            continue
+        clock[0] = max(clock[0], next_mic)
+        audio, rate, delay = converter.feed(mic[i : i + block])
+        while next_play <= clock[0]:
+            playout.read(block)
+            next_play += 0.01
+        if len(audio):
+            playout.push(audio, rate, delay)
+        playout.more_coming = converter.gate.open
+        i += block
+        next_mic += 0.01
+    engine.process = process
+    assert playout.dropouts <= 1        # the very first slow chunk may still surprise it

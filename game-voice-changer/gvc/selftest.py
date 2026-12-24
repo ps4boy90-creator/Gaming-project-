@@ -67,26 +67,21 @@ def check_engines(speech: np.ndarray) -> dict:
     return result
 
 
-def check_live(speech: np.ndarray, feed: str, mic: str, preset: str) -> dict:
+def device_index(kind: str, name: str) -> int:
+    return next(d.index for d in devices._list(kind) if d.name.lower().startswith(name.lower()))
+
+
+def play_and_record(speech: np.ndarray, feed: str, listen: str, while_playing=lambda: None,
+                    ready=lambda: True) -> tuple[np.ndarray, float]:
+    """Play into one device while recording another. Returns (recording, how far it lags in ms)."""
     import sounddevice as sd
 
-    def find(kind: str, name: str) -> int:
-        return next(d.index for d in devices._list(kind) if d.name.lower().startswith(name.lower()))
-
-    cable = devices.cable()
-    if cable is None:
-        return {"ok": False, "error": "no virtual cable"}
-    engine = VoiceEngine(paths.models_dir(), preset)
-    engine.set_voice(next(v for v in voices.load_all() if v.builtin).embedding)
-    engine.warm_up()
-
-    recorder = find("input", devices.CABLE_MICROPHONE)
-    feeder = find("output", feed)
+    recorder, feeder = device_index("input", listen), device_index("output", feed)
     record_rate = int(sd.query_devices(recorder)["default_samplerate"])
     feed_rate = int(sd.query_devices(feeder)["default_samplerate"])
     extra = sd.WasapiSettings(auto_convert=True) if windows.IS_WINDOWS else None
     heard, played = [], resample(speech, SAMPLE_RATE, feed_rate)
-    position, fed_at, heard_at = 0, None, None
+    position, fed_at, heard_at, go = 0, None, None, False
 
     def on_heard(data, frames, when, flags):
         nonlocal heard_at
@@ -95,43 +90,72 @@ def check_live(speech: np.ndarray, feed: str, mic: str, preset: str) -> dict:
 
     def on_feed(data, frames, when, flags):
         nonlocal position, fed_at
+        data[:] = 0
+        if not go:
+            return      # devices are still waking up
         fed_at = fed_at if fed_at is not None else time.perf_counter()
         piece = played[position : position + frames]
         position += frames
-        data[:] = 0
         data[: len(piece)] = piece[:, None]
 
-    session = LiveSession(engine, Controls(), find("input", mic), cable.index)
-    worst_load = 0.0
-    try:
-        with sd.InputStream(device=recorder, samplerate=record_rate, channels=1, dtype="float32", latency=0.02,
-                            callback=on_heard, extra_settings=extra):
-            time.sleep(0.5)
-            with sd.OutputStream(device=feeder, samplerate=feed_rate, channels=2, dtype="float32", latency=0.02,
-                                 callback=on_feed, extra_settings=extra):
-                end = time.perf_counter() + len(speech) / SAMPLE_RATE + 1.0
-                while time.perf_counter() < end:
-                    time.sleep(0.1)
-                    worst_load = max(worst_load, session.status.load)
-    finally:
-        session.stop()
+    with sd.InputStream(device=recorder, samplerate=record_rate, channels=1, dtype="float32", latency=0.02,
+                        callback=on_heard, extra_settings=extra):
+        with sd.OutputStream(device=feeder, samplerate=feed_rate, channels=2, dtype="float32", latency=0.02,
+                             callback=on_feed, extra_settings=extra):
+            limit = time.perf_counter() + 12
+            while not (heard and ready()) and time.perf_counter() < limit:
+                time.sleep(0.05)
+            time.sleep(1.5)
+            go = True
+            end = time.perf_counter() + len(speech) / SAMPLE_RATE + 1.0
+            while time.perf_counter() < end:
+                time.sleep(0.1)
+                while_playing()
     got = resample(np.concatenate(heard), record_rate, SAMPLE_RATE)
     got = got[max(0, round((fed_at - heard_at) * SAMPLE_RATE)) :]
     a, b = envelope(np.concatenate([speech, np.zeros(SAMPLE_RATE, np.float32)])), envelope(got)
     n = min(len(a), len(b))
-    lag = max(range(100), key=lambda k: float(a[: n - k] @ b[k:n]))
-    match = float(a[: n - lag] @ b[lag:n] / np.sqrt((a[: n - lag] @ a[: n - lag]) * (b[lag:n] @ b[lag:n])))
+    lag = max(range(120), key=lambda k: float(a[: n - k] @ b[k:n]))
+    match = float(a[: n - lag] @ b[lag:n] / np.sqrt((a[: n - lag] @ a[: n - lag]) * (b[lag:n] @ b[lag:n]) + 1e-9))
+    play_and_record.match = match
+    return got, lag * 10
+
+
+def check_live(speech: np.ndarray, feed: str, mic: str, preset: str, changed: bool = True) -> dict:
+    cable = devices.cable()
+    if cable is None:
+        return {"ok": False, "error": "no virtual cable"}
+    # The same trip without the app: what the test's own playing, recording and first cable add.
+    _, test_lag = play_and_record(speech[: SAMPLE_RATE * 3], feed, mic)
+    engine = VoiceEngine(paths.models_dir(), preset)
+    engine.set_voice(next(v for v in voices.load_all() if v.builtin).embedding)
+    engine.warm_up()
+    session = LiveSession(engine, Controls(changed=changed), device_index("input", mic), cable.index)
+    loads = [0.0]
+    try:
+        got, lag = play_and_record(
+            speech, feed, devices.CABLE_MICROPHONE, lambda: loads.append(session.status.load),
+            lambda: session._heard_microphone)
+    finally:
+        session.stop()
+    status, match = session.status, play_and_record.match
     return {
-        "mode": preset,
+        "mode": preset if changed else "real voice",
         "pitch_in": round(median_pitch(speech)),
         "pitch_heard_by_game": round(median_pitch(got)),
-        "measured_delay_ms": lag * 10,
-        "shown_delay_ms": round(session.status.delay * 1000),
+        "whole_test_delay_ms": lag,
+        "test_only_delay_ms": test_lag,
+        "app_and_cable_delay_ms": lag - test_lag,
+        "shown_delay_ms": round(status.delay * 1000),
+        "device_delays_ms": round(session._device_delay * 1000),
         "envelope_match": round(match, 3),
-        "dropouts": session.status.dropouts,
-        "peak_load": round(worst_load, 3),
+        "dropouts": status.dropouts,
+        "dropout_times": status.dropout_times,
+        "ran_dry_at_db": session._main.ran_dry_db,
+        "spare_audio_ms": round(session._converter.guard * 1000),
+        "peak_load": round(max(loads), 3),
         "error": session.error,
-        "ok": session.error is None and match > 0.6 and rms_db(got) > -45,
+        "ok": session.error is None and match > 0.6 and rms_db(got) > -45 and lag - test_lag < status.delay * 1000 + 250,
     }
 
 
@@ -181,6 +205,7 @@ def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | No
     if feed and mic:
         for preset in PRESETS:
             attempt(f"live_{preset}", check_live, speech, feed, mic, preset)
+        attempt("live_real_voice", check_live, speech, feed, mic, "fast", False)
         if windows.IS_WINDOWS:
             attempt("default_microphone", check_default_microphone)
     if voices.encoder_ready():

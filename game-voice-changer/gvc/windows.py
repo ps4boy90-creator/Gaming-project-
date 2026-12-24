@@ -102,7 +102,11 @@ def set_default_microphones(device_ids: list[str]) -> None:
 
 
 def microphone_blocked() -> bool:
-    """True if Windows privacy settings keep desktop apps away from the microphone."""
+    """True if Windows privacy settings keep desktop apps away from the microphone.
+
+    Only meaningful after opening a microphone failed: Windows also blocks it when the user's
+    setting is missing altogether.
+    """
     if not IS_WINDOWS:
         return False
     import winreg
@@ -112,10 +116,10 @@ def microphone_blocked() -> bool:
                       (winreg.HKEY_CURRENT_USER, store + r"\NonPackaged")):
         try:
             with winreg.OpenKey(root, key) as opened:
-                if winreg.QueryValueEx(opened, "Value")[0] == "Deny":
+                if winreg.QueryValueEx(opened, "Value")[0] != "Allow":
                     return True
         except OSError:
-            continue
+            return True
     return False
 
 
