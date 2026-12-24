@@ -136,16 +136,23 @@ def check_live(speech: np.ndarray, feed: str, mic: str, preset: str) -> dict:
 
 
 def check_default_microphone() -> dict:
-    """Make the cable the default microphone, then put the old one back."""
-    before = windows.default_microphone()
+    """Make the cable the default microphone for every kind of app, then put the old ones back."""
+    before = windows.default_microphones()
     ours = windows.microphone_id(devices.CABLE_MICROPHONE)
-    if before is None or ours is None:
-        return {"ok": False, "error": "no microphone found"}
-    windows.set_default_microphone(ours)
-    during = windows.default_microphone()
-    windows.set_default_microphone(before[0])
-    after = windows.default_microphone()
-    return {"before": before[1], "during": during[1], "after": after[1], "ok": during[0] == ours and after[0] == before[0]}
+    other = windows.microphone_id("Hi-Fi")
+    if ours is None or other is None:
+        return {"ok": False, "error": "cables not found"}
+    windows.set_default_microphones([other, other, other])      # a known start that is not ours
+    start = windows.default_microphones()
+    windows.set_default_microphones([ours] * 3)
+    during = windows.default_microphones()
+    windows.set_default_microphones(start)
+    after = windows.default_microphones()
+    windows.set_default_microphones(before)
+    return {
+        "taken": [d == ours for d in during], "given_back": [d == other for d in after],
+        "ok": start == after == [other] * 3 and during == [ours] * 3,
+    }
 
 
 def check_hotkey() -> dict:

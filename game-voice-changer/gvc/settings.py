@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 
 from . import paths
 
@@ -21,7 +21,8 @@ class Settings:
     take_over_mic: bool = True          # be the Windows default microphone while on
     hotkey: str = "Ctrl + Alt + V"
     speech_level_db: float | None = None
-    restore_mic: str = ""               # set while our microphone is the default; empty = nothing to undo
+    # Default microphones to put back, one per Windows role. Filled only while ours is the default.
+    restore_mics: list[str] = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "Settings":
@@ -30,11 +31,11 @@ class Settings:
         except (OSError, ValueError):
             return cls()
         result = cls()
-        for field in fields(cls):
-            value = stored.get(field.name) if isinstance(stored, dict) else None
-            default = getattr(result, field.name)
-            if type(value) is type(default) or (field.name == "speech_level_db" and isinstance(value, (int, float))):
-                setattr(result, field.name, value)
+        for item in fields(cls):
+            value = stored.get(item.name) if isinstance(stored, dict) else None
+            default = getattr(result, item.name)
+            if type(value) is type(default) or (item.name == "speech_level_db" and isinstance(value, (int, float))):
+                setattr(result, item.name, value)
         return result
 
     def save(self) -> None:

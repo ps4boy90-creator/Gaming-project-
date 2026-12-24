@@ -48,17 +48,26 @@ def raise_audio_thread_priority() -> None:
 # -- the default microphone -----------------------------------------------------------------
 
 
-def default_microphone() -> tuple[str, str] | None:
-    """(id, name) of the microphone games use when they are set to "default"."""
+# Windows keeps separate defaults: games mostly use "console", voice chat apps "communications".
+ROLES = (0, 1, 2)       # console, multimedia, communications
+
+
+def default_microphones() -> list[str]:
+    """Device id of the default microphone for each of ROLES ("" where there is none)."""
     if not IS_WINDOWS:
-        return None
+        return []
+    from comtypes import COMError
+    from pycaw.constants import EDataFlow
     from pycaw.pycaw import AudioUtilities
 
-    device = AudioUtilities.GetMicrophone()
-    if device is None:
-        return None
-    made = AudioUtilities.CreateDevice(device)
-    return made.id, made.FriendlyName
+    enumerator = AudioUtilities.GetDeviceEnumerator()
+    found = []
+    for role in ROLES:
+        try:
+            found.append(enumerator.GetDefaultAudioEndpoint(EDataFlow.eCapture.value, role).GetId())
+        except COMError:
+            found.append("")
+    return found
 
 
 def microphone_id(name_part: str) -> str | None:
@@ -73,11 +82,22 @@ def microphone_id(name_part: str) -> str | None:
     return None
 
 
-def set_default_microphone(device_id: str) -> None:
-    if IS_WINDOWS:
-        from pycaw.pycaw import AudioUtilities
+def set_default_microphones(device_ids: list[str]) -> None:
+    """Set the default microphone for each of ROLES. Empty ids are left as they are."""
+    if not IS_WINDOWS:
+        return
+    from pycaw.constants import ERole
+    from pycaw.pycaw import AudioUtilities
 
-        AudioUtilities.SetDefaultDevice(device_id)
+    failure = None
+    for role, device_id in zip(ROLES, device_ids):
+        if device_id:
+            try:
+                AudioUtilities.SetDefaultDevice(device_id, [ERole(role)])
+            except Exception as error:      # keep going, so one bad entry does not block the others
+                failure = error
+    if failure:
+        raise failure
 
 
 # -- the virtual cable ----------------------------------------------------------------------

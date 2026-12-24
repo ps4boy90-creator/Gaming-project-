@@ -387,6 +387,7 @@ class Window(QWidget):
         self.rows: list[VoiceRow] = []
         self.playing: VoiceRow | None = None
         self._loading = ""
+        self.is_default = False         # is our microphone the Windows default right now?
         self.setObjectName("root")
         self.setAttribute(Qt.WA_StyledBackground)
         self.setWindowTitle(paths.APP_NAME)
@@ -630,7 +631,7 @@ class Window(QWidget):
         try:
             audio, rate = sf.read(voice.sample, dtype="float32")
             device = self.phones.currentData()
-            extra = sd.WasapiSettings(auto_convert=True) if windows.IS_WINDOWS else None
+            extra = sd.WasapiSettings(auto_convert=True) if windows.IS_WINDOWS and device is not None else None
             sd.play(audio, rate, device=device, extra_settings=extra)
         except Exception as error:
             log.error("sample playback failed: %s", error)
@@ -783,7 +784,7 @@ class Window(QWidget):
             self.session.stop()
             self.settings.speech_level_db = self.session.speech_level_db
             self.session = None
-        give_back_microphone(self.settings)
+        self._give_back()
         self.settings.save()
         self._show_state()
 
@@ -792,15 +793,22 @@ class Window(QWidget):
             self._turn_off()
             self._turn_on()
 
+    def _give_back(self) -> None:
+        self.is_default = False
+        give_back_microphone(self.settings)
+
     def _take_microphone(self) -> None:
         try:
-            current = windows.default_microphone()
+            before = windows.default_microphones()
             ours = windows.microphone_id(devices.CABLE_MICROPHONE)
-            if current and ours and current[0] != ours:
-                self.settings.restore_mic = current[0]
-                self.settings.save()        # on disk first, so a crash can still be undone
-                windows.set_default_microphone(ours)
+            if before and ours:
+                self.is_default = True
+                if any(device != ours for device in before):
+                    self.settings.restore_mics = before
+                    self.settings.save()        # on disk first, so a crash can still be undone
+                    windows.set_default_microphones([ours] * len(before))
         except Exception as error:
+            self.is_default = False
             log.error("could not change the default microphone: %s", error)
             self._warn(f"Windows did not allow changing the default microphone. Choose “{devices.CABLE_MICROPHONE}” "
                        "as the microphone in your game instead.")
@@ -827,7 +835,7 @@ class Window(QWidget):
     def _take_over_toggled(self, on: bool) -> None:
         self.settings.take_over_mic = on
         if self.session and self.cable:
-            self._take_microphone() if on else give_back_microphone(self.settings)
+            self._take_microphone() if on else self._give_back()
         self._show_state()
 
     def _mode_chosen(self) -> None:
@@ -906,7 +914,7 @@ class Window(QWidget):
         status = self.session.status
         if self.cable is None:
             text = "Only in your headphones. Install the virtual microphone to use it in games."
-        elif self.settings.restore_mic:
+        elif self.is_default:
             text = "Games that use the default microphone hear this voice."
         else:
             text = f"In your game, choose “{devices.CABLE_MICROPHONE}” as the microphone."
@@ -951,12 +959,12 @@ class Window(QWidget):
 
 def give_back_microphone(settings: Settings) -> None:
     """Undo `_take_microphone`, including after a crash."""
-    if settings.restore_mic:
+    if settings.restore_mics:
         try:
-            windows.set_default_microphone(settings.restore_mic)
+            windows.set_default_microphones(settings.restore_mics)
         except Exception as error:      # for example, that microphone is no longer plugged in
             log.error("could not restore the default microphone: %s", error)
-        settings.restore_mic = ""
+        settings.restore_mics = []
         settings.save()
 
 
