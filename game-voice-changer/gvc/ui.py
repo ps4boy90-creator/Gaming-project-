@@ -773,6 +773,10 @@ class Window(QWidget):
                 self.phones.currentData() if self.settings.hear_myself else None, self.settings.speech_level_db)
         except Exception as error:
             log.error("could not start\n%s", traceback.format_exc())
+            if windows.microphone_blocked():
+                self._warn("Windows is blocking the microphone. Open Settings, Privacy & security, Microphone, and turn on "
+                           "“Microphone access” and “Let desktop apps access your microphone”.")
+                return
             self._warn(f"The microphone or headphones could not be opened. Another app may be using them.\n\n{error}")
             return
         if self.cable and self.settings.take_over_mic:

@@ -101,6 +101,24 @@ def set_default_microphones(device_ids: list[str]) -> None:
         raise failure
 
 
+def microphone_blocked() -> bool:
+    """True if Windows privacy settings keep desktop apps away from the microphone."""
+    if not IS_WINDOWS:
+        return False
+    import winreg
+
+    store = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+    for root, key in ((winreg.HKEY_LOCAL_MACHINE, store), (winreg.HKEY_CURRENT_USER, store),
+                      (winreg.HKEY_CURRENT_USER, store + r"\NonPackaged")):
+        try:
+            with winreg.OpenKey(root, key) as opened:
+                if winreg.QueryValueEx(opened, "Value")[0] == "Deny":
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 # -- the virtual cable ----------------------------------------------------------------------
 
 

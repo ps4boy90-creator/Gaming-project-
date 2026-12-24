@@ -177,6 +177,7 @@ def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | No
     attempt("engines", check_engines, speech)
     if windows.IS_WINDOWS:
         attempt("hotkey", check_hotkey)
+        attempt("microphone_allowed", lambda: {"ok": not windows.microphone_blocked()})
     if feed and mic:
         for preset in PRESETS:
             attempt(f"live_{preset}", check_live, speech, feed, mic, preset)

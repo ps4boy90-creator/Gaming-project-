@@ -37,3 +37,25 @@ for ($i = 0; $i -lt 30; $i++) {
 }
 Write-Host "Sound devices:"; $names
 python -c "import sounddevice as sd; print(sd.query_devices())"
+
+# Server editions of Windows block the microphone by default; a player's PC does not.
+$probe = @"
+import sounddevice as sd
+from gvc import devices, windows
+print('blocked by privacy settings:', windows.microphone_blocked())
+device = next(d for d in devices._list('input') if d.name.startswith('CABLE Output'))
+try:
+    with sd.InputStream(device=device.index, samplerate=int(sd.query_devices(device.index)['default_samplerate']), channels=2): print('microphone opens')
+except sd.PortAudioError as error: print('microphone does not open:', error)
+"@
+$consent = "SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+foreach ($key in "HKLM:\$consent", "HKCU:\$consent", "HKCU:\$consent\NonPackaged") {
+    Write-Host "$key = $((Get-ItemProperty $key -ErrorAction SilentlyContinue).Value)"
+}
+$probe | python -
+foreach ($key in "HKLM:\$consent", "HKCU:\$consent", "HKCU:\$consent\NonPackaged") {
+    if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
+    Set-ItemProperty $key -Name Value -Value Allow
+}
+Write-Host "After allowing it:"
+$probe | python -
