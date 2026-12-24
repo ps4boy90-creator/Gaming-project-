@@ -1,0 +1,99 @@
+name: Game Voice Changer (Windows)
+
+on:
+  push:
+    paths: ["game-voice-changer/**", ".github/workflows/game-voice-changer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-voice-changer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: game-voice-changer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: game-voice-changer/requirements*.txt
+      - run: python -m pip install -r requirements-build.txt
+
+      - uses: actions/cache@v6
+        with:
+          path: game-voice-changer/model-sources
+          key: model-sources-${{ hashFiles('game-voice-changer/tools/prepare_models.py') }}
+      - name: Prepare the voice models
+        run: python tools/prepare_models.py --out models
+
+      - name: Unit tests
+        run: python -m pytest -q -s
+
+      - name: Build the app
+        run: |
+          python packaging/make_icon.py
+          pyinstaller --noconfirm --log-level WARN packaging/app.spec
+      - name: Build the installer
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+            $env:PATH += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          iscc /Qp packaging\installer.iss
+          Get-Item dist\GameVoiceChangerSetup.exe | Format-Table Name, Length
+
+      - name: Install it like a user would
+        run: |
+          $setup = Start-Process dist\GameVoiceChangerSetup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait -PassThru
+          if ($setup.ExitCode) { throw "installer failed: $($setup.ExitCode)" }
+          "APP=$env:LOCALAPPDATA\Programs\GameVoiceChanger\GameVoiceChanger.exe" >> $env:GITHUB_ENV
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: GameVoiceChangerSetup
+          path: game-voice-changer/dist/GameVoiceChangerSetup.exe
+          compression-level: 0
+          retention-days: 90
+
+      - name: Add virtual sound cables
+        run: ./packaging/ci_audio.ps1
+      - name: Test the installed app with live sound
+        run: |
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\GameVoiceChanger" | Out-Null
+          python -c "from gvc import voices; voices.download_encoder()"
+          $test = Start-Process $env:APP -Wait -PassThru -ArgumentList "--self-test", "report.json", "--speech", "tests\data\male.ogg", "--feed", '"Hi-Fi Cable Input"', "--mic", '"Hi-Fi Cable Output"'
+          Get-Content report.json
+          if ($test.ExitCode) { throw "self-test failed" }
+      - name: Open the window
+        run: |
+          $app = Start-Process $env:APP -PassThru
+          Start-Sleep 12
+          $app.Refresh()
+          Get-Content "$env:LOCALAPPDATA\GameVoiceChanger\log.txt"
+          if ($app.HasExited) { throw "the app closed by itself" }
+          if ($app.MainWindowTitle -ne "Game Voice Changer") { throw "no window: '$($app.MainWindowTitle)'" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object Drawing.Bitmap $size.Width, $size.Height
+          [Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
+          $shot.Save("$PWD\window.png")
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(10000)) { throw "the app did not close" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-report
+          path: |
+            game-voice-changer/report.json
+            game-voice-changer/window.png
+          retention-days: 14

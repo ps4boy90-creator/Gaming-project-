@@ -1,0 +1,164 @@
+"""Windows-only pieces. Every function is a harmless no-op on other systems."""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Callable
+
+IS_WINDOWS = sys.platform == "win32"
+CABLE_PAGE = "https://vb-audio.com/Cable/"
+CABLE_ZIP = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip"
+
+
+def stay_responsive() -> None:
+    """Keep Windows from slowing this app down while a game has the focus."""
+    if not IS_WINDOWS:
+        return
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    process = ctypes.c_void_p(kernel32.GetCurrentProcess())
+    above_normal = 0x8000
+    kernel32.SetPriorityClass(process, above_normal)
+
+    class PowerThrottling(ctypes.Structure):
+        _fields_ = [("version", ctypes.c_ulong), ("control", ctypes.c_ulong), ("state", ctypes.c_ulong)]
+
+    execution_speed, ignore_timer_resolution = 1, 4
+    setting = PowerThrottling(1, execution_speed | ignore_timer_resolution, 0)
+    process_power_throttling = 4
+    kernel32.SetProcessInformation(process, process_power_throttling, ctypes.byref(setting), ctypes.sizeof(setting))
+
+
+def raise_audio_thread_priority() -> None:
+    """Register the calling thread as an audio thread, as music software does."""
+    if IS_WINDOWS:
+        avrt = ctypes.WinDLL("avrt")
+        avrt.AvSetMmThreadCharacteristicsW.restype = ctypes.c_void_p
+        avrt.AvSetMmThreadCharacteristicsW(ctypes.c_wchar_p("Pro Audio"), ctypes.byref(ctypes.c_ulong(0)))
+
+
+# -- the default microphone -----------------------------------------------------------------
+
+
+def default_microphone() -> tuple[str, str] | None:
+    """(id, name) of the microphone games use when they are set to "default"."""
+    if not IS_WINDOWS:
+        return None
+    from pycaw.pycaw import AudioUtilities
+
+    device = AudioUtilities.GetMicrophone()
+    if device is None:
+        return None
+    made = AudioUtilities.CreateDevice(device)
+    return made.id, made.FriendlyName
+
+
+def microphone_id(name_part: str) -> str | None:
+    if not IS_WINDOWS:
+        return None
+    from pycaw.constants import DEVICE_STATE, EDataFlow
+    from pycaw.pycaw import AudioUtilities
+
+    for device in AudioUtilities.GetAllDevices(EDataFlow.eCapture.value, DEVICE_STATE.ACTIVE.value):
+        if name_part.lower() in (device.FriendlyName or "").lower():
+            return device.id
+    return None
+
+
+def set_default_microphone(device_id: str) -> None:
+    if IS_WINDOWS:
+        from pycaw.pycaw import AudioUtilities
+
+        AudioUtilities.SetDefaultDevice(device_id)
+
+
+# -- the virtual cable ----------------------------------------------------------------------
+
+
+def install_cable(silent: bool = False) -> None:
+    """Download VB-CABLE from its maker, check its signature and start its installer.
+
+    Windows asks for permission before the installer runs.
+    """
+    folder = Path(tempfile.mkdtemp(prefix="vbcable-"))
+    archive = folder / "vbcable.zip"
+    request = urllib.request.Request(CABLE_ZIP, headers={"User-Agent": "voice-changer"})
+    with urllib.request.urlopen(request, timeout=60) as source:
+        archive.write_bytes(source.read())
+    with zipfile.ZipFile(archive) as files:
+        files.extractall(folder / "files")
+    setup = folder / "files" / "VBCABLE_Setup_x64.exe"
+    if signer(setup) is None:
+        raise RuntimeError("The VB-CABLE installer did not have a valid signature, so it was not started.")
+    shell32 = ctypes.WinDLL("shell32")
+    shell32.ShellExecuteW.restype = ctypes.c_void_p
+    result = shell32.ShellExecuteW(None, "runas", str(setup), "-i -h" if silent else None, str(setup.parent), 1)
+    if (result or 0) <= 32:
+        raise RuntimeError("The VB-CABLE installer was not allowed to start.")
+
+
+def signer(path: Path) -> str | None:
+    """Name on the file's digital signature, or None if there is no valid one."""
+    script = (
+        "$s = Get-AuthenticodeSignature -LiteralPath $env:GVC_FILE; "
+        "if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }"
+    )
+    done = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True, text=True, timeout=60, creationflags=0x08000000,   # no console window
+        env={**os.environ, "GVC_FILE": str(path)},
+    )
+    return done.stdout.strip() or None
+
+
+# -- global hotkey --------------------------------------------------------------------------
+
+HOTKEYS = {
+    "Ctrl + Alt + V": (0x0001 | 0x0002, 0x56),
+    "F6": (0, 0x75), "F7": (0, 0x76), "F8": (0, 0x77), "F9": (0, 0x78), "F10": (0, 0x79),
+}
+
+
+class Hotkey:
+    """Calls `action` when the key is pressed anywhere in Windows, including in a game.
+
+    Uses the ordinary RegisterHotKey call. It does not watch other keys or touch the game.
+    """
+
+    def __init__(self, name: str, action: Callable[[], None]):
+        self.ok = False
+        self._thread_id = 0
+        if not IS_WINDOWS or name not in HOTKEYS:
+            return
+        ready = threading.Event()
+        modifiers, key = HOTKEYS[name]
+
+        def run():
+            from ctypes import wintypes
+
+            user32 = ctypes.WinDLL("user32")
+            self._thread_id = ctypes.WinDLL("kernel32").GetCurrentThreadId()
+            no_repeat = 0x4000
+            self.ok = bool(user32.RegisterHotKey(None, 1, modifiers | no_repeat, key))
+            ready.set()
+            message = wintypes.MSG()
+            while self.ok and user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+                if message.message == 0x0312:
+                    action()
+            user32.UnregisterHotKey(None, 1)
+
+        threading.Thread(target=run, name="hotkey", daemon=True).start()
+        ready.wait(2)
+
+    def close(self) -> None:
+        if self.ok:
+            self.ok = False
+            ctypes.WinDLL("user32").PostThreadMessageW(self._thread_id, 0x0012, 0, 0)
