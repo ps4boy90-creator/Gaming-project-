@@ -15,6 +15,7 @@ from typing import Callable
 
 IS_WINDOWS = sys.platform == "win32"
 CABLE_PAGE = "https://vb-audio.com/Cable/"
+CABLE_SIGNER = "BUREL VINCENT"      # the developer behind VB-Audio
 CABLE_ZIP = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip"
 
 
@@ -116,8 +117,8 @@ def install_cable(silent: bool = False) -> None:
     with zipfile.ZipFile(archive) as files:
         files.extractall(folder / "files")
     setup = folder / "files" / "VBCABLE_Setup_x64.exe"
-    if signer(setup) is None:
-        raise RuntimeError("The VB-CABLE installer did not have a valid signature, so it was not started.")
+    if CABLE_SIGNER not in signer(setup):
+        raise RuntimeError("The VB-CABLE installer is not signed by its maker, so it was not started.")
     shell32 = ctypes.WinDLL("shell32")
     shell32.ShellExecuteW.restype = ctypes.c_void_p
     result = shell32.ShellExecuteW(None, "runas", str(setup), "-i -h" if silent else None, str(setup.parent), 1)
@@ -125,18 +126,23 @@ def install_cable(silent: bool = False) -> None:
         raise RuntimeError("The VB-CABLE installer was not allowed to start.")
 
 
-def signer(path: Path) -> str | None:
-    """Name on the file's digital signature, or None if there is no valid one."""
+def signer(path: Path) -> str:
+    """Subject of the file's digital signature, or "" if it has no valid one."""
     script = (
         "$s = Get-AuthenticodeSignature -LiteralPath $env:GVC_FILE; "
-        "if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject }"
+        "if ($s.Status -eq 'Valid') { $s.SignerCertificate.Subject } else { exit 3 }"
     )
+    # A module path left by a newer PowerShell stops this one from loading its own modules.
+    environment = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    environment["GVC_FILE"] = str(path)
+    powershell = Path(os.environ["SystemRoot"]) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     done = subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, text=True, timeout=60, creationflags=0x08000000,   # no console window
-        env={**os.environ, "GVC_FILE": str(path)},
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True, text=True, timeout=60, env=environment, creationflags=0x08000000,  # no console window
     )
-    return done.stdout.strip() or None
+    if done.returncode not in (0, 3) or done.stderr.strip():
+        raise RuntimeError(f"Windows could not check the installer's signature: {done.stderr.strip()[:300]}")
+    return done.stdout.strip()
 
 
 # -- global hotkey --------------------------------------------------------------------------

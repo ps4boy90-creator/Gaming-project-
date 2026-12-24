@@ -26,6 +26,7 @@ Trust-Signers "$work\hifi"
 
 # The game-side cable goes through the app's own installer code.
 python -c "from gvc import windows; windows.install_cable(silent=True)"
+if ($LASTEXITCODE) { throw "the app could not install VB-CABLE" }
 $hifi = Start-Process "$work\hifi\HiFiCableAsioBridgeSetup.exe" -ArgumentList "-i", "-h" -PassThru
 if (-not $hifi.WaitForExit(60000)) { $hifi.Kill(); Write-Host "Hi-Fi Cable setup did not finish by itself" }
 
