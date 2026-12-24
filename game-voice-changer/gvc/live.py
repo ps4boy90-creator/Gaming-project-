@@ -18,6 +18,7 @@ AUDIBLE_DB = -50.0      # a gap after anything quieter than this cannot be heard
 CATCH_UP = 0.060        # running this much later than planned means: skip ahead
 MAX_GUARD = 0.120
 WAKE_SECONDS = 12.0     # Bluetooth headsets and sleeping devices need a while before the first sound
+CABLE_DELAY = 0.055     # what VB-CABLE itself adds, measured on Windows
 LOST_SECONDS = 3.0      # after that, this much nothing means the microphone is gone
 
 
@@ -218,6 +219,8 @@ class LiveSession:
             self._close_streams()
             raise
         self._device_delay = float(self._streams[0].latency) + float(self._streams[-1].latency)
+        if self._cable and windows.IS_WINDOWS:
+            self._device_delay += CABLE_DELAY
         self._thread = threading.Thread(target=self._run, name="voice", daemon=True)
         self._thread.start()
 

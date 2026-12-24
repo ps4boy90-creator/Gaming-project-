@@ -68,8 +68,8 @@ QScrollBar::handle:vertical {{ background: {LINE}; border-radius: 4px; min-heigh
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
 """
 
-MODES = [("fast", "Fastest, about 0.25 s behind"), ("balanced", "Balanced, about 0.35 s behind"),
-         ("quality", "Closest match, about 0.45 s behind")]
+MODES = [("fast", "Fastest, about 0.35 s behind"), ("balanced", "Balanced, about 0.45 s behind"),
+         ("quality", "Closest match, about 0.5 s behind")]
 
 
 class Background(QObject):

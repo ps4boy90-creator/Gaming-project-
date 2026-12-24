@@ -24,7 +24,7 @@ Everything runs on your PC. Your voice is never sent anywhere.
 **Ctrl + Alt + V** switches between the changed voice and your real voice, even inside a game.
 
 If you use push-to-talk, keep holding the key for about half a second after you finish. The changed voice
-arrives slightly after you speak, and letting go early cuts off the end.
+arrives 0.35 to 0.5 seconds after you speak, and letting go early cuts off the end.
 
 ## Add someone's voice
 
