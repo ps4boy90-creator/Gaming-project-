@@ -179,6 +179,34 @@ def check_default_microphone() -> dict:
     }
 
 
+def check_training() -> dict:
+    """Upload a voice and train on it exactly as the window does: this program starts itself with --train."""
+    import os
+    import subprocess
+    import sys
+
+    sample = next(v for v in voices.load_all() if v.builtin).sample
+    voice = voices.add_voice([sample], "Self test")
+    try:
+        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
+        began = time.perf_counter()
+        code = subprocess.run([*program, "--train", str(voice.folder), "--parent", str(os.getpid())], timeout=1500).returncode
+        status = voice.training
+        result = {"exit_code": code, "seconds": round(time.perf_counter() - began), **status}
+        spoke = {}
+        for preset, details in PRESETS.items():
+            trained = voice.trained(details.decoder)
+            if trained:
+                engine = VoiceEngine(paths.models_dir(), preset)
+                engine.set_voice(voice.embedding, trained)
+                spoke[preset] = round(rms_db(engine.process(voices.read_audio(sample))))
+        result["trained_voices_speak_at_db"] = spoke
+        result["ok"] = code == 0 and status.get("state") == "done" and all(level > -40 for level in spoke.values())
+        return result
+    finally:
+        voices.remove_voice(voice)
+
+
 def check_hotkey() -> dict:
     hotkey = windows.Hotkey("Ctrl + Alt + V", lambda: None)
     ok = hotkey.ok
@@ -209,11 +237,7 @@ def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | No
         if windows.IS_WINDOWS:
             attempt("default_microphone", check_default_microphone)
     if voices.encoder_ready():
-        def add():
-            voice = voices.add_voice(source, "Self test")
-            voices.remove_voice(voice)
-            return {"ok": abs(float(np.linalg.norm(voice.embedding))) > 0}
-        attempt("add_voice", add)
+        attempt("train_voice", check_training)
     good = all(part.get("ok", all(isinstance(v, dict) and v.get("ok") for v in part.values())) for part in result.values())
     result["ok"] = good
     report.write_text(json.dumps(result, indent=1), "utf-8")

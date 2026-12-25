@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -36,6 +37,36 @@ def stay_responsive() -> None:
     setting = PowerThrottling(1, execution_speed | ignore_timer_resolution, 0)
     process_power_throttling = 4
     kernel32.SetProcessInformation(process, process_power_throttling, ctypes.byref(setting), ctypes.sizeof(setting))
+
+
+def stay_in_background() -> None:
+    """Only use processor time nothing else wants. For training."""
+    if IS_WINDOWS:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        idle = 0x40
+        kernel32.SetPriorityClass(ctypes.c_void_p(kernel32.GetCurrentProcess()), idle)
+    else:
+        os.nice(10)
+
+
+def exit_with(parent: int) -> None:
+    """End this process as soon as the process `parent` is gone, however that happened."""
+
+    def watch():
+        if IS_WINDOWS:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.OpenProcess.restype = ctypes.c_void_p
+            synchronize, forever = 0x00100000, 0xFFFFFFFF
+            handle = kernel32.OpenProcess(synchronize, False, parent)
+            if handle:
+                kernel32.WaitForSingleObject(ctypes.c_void_p(handle), forever)
+        else:
+            while os.getppid() == parent:
+                time.sleep(1)
+        os._exit(1)
+
+    threading.Thread(target=watch, daemon=True).start()
 
 
 def raise_audio_thread_priority() -> None:

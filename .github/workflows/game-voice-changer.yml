@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: game-voice-changer
@@ -67,7 +67,9 @@ jobs:
 
       - name: Add virtual sound cables
         run: ./packaging/ci_audio.ps1
-      - name: Test the installed app with live sound
+      - name: Test the installed app with live sound, and train a voice
+        env:
+          GVC_TRAIN_STEPS: "60"
         run: |
           New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\GameVoiceChanger" | Out-Null
           python -c "from gvc import voices; voices.download_encoder()"

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -93,6 +95,88 @@ class Background(QObject):
                 self.failed.emit(f"Something went wrong: {error}")
 
         self.start = threading.Thread(target=run, daemon=True).start
+
+
+class Trainer(QObject):
+    """Trains uploaded voices one after another, in a separate process, without being asked."""
+
+    changed = Signal(str)       # id of the voice whose training moved on
+
+    def __init__(self, parent: QObject):
+        super().__init__(parent)
+        self.voice: voices.Voice | None = None
+        self._process: subprocess.Popen | None = None
+        self._seen: dict = {}
+        self.wait(False)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._look)
+        self._timer.start(1000)
+
+    def wait(self, waiting: bool) -> None:
+        """Hold training while the voice changer is on, so the game keeps its processor time."""
+        if waiting:
+            paths.training_pause().touch()
+        else:
+            paths.training_pause().unlink(missing_ok=True)
+
+    def _look(self) -> None:
+        if self._process is None:
+            self.voice = next((v for v in voices.load_all() if v.wants_training), None)
+            if self.voice:
+                self._start()
+            return
+        status = self.voice.training
+        if self._process.poll() is not None:
+            if status.get("state") not in ("done", "failed"):
+                log.error("training of %s ended early (%s)", self.voice.id, self._process.returncode)
+                self._mark_failed()
+            self._process = None
+            self.changed.emit(self.voice.id)
+        elif status != self._seen:
+            self._seen = status
+            self.changed.emit(self.voice.id)
+
+    def _start(self) -> None:
+        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
+        with open(paths.data_dir() / "training.log", "w") as output:
+            self._process = subprocess.Popen(
+                [*program, "--train", str(self.voice.folder), "--parent", str(os.getpid())],
+                stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+                creationflags=0x08000000 if windows.IS_WINDOWS else 0)      # no console window
+        self.changed.emit(self.voice.id)
+
+    def _mark_failed(self) -> None:
+        try:
+            (self.voice.folder / "training.json").write_text('{"state": "failed"}', "utf-8")
+        except OSError:
+            pass        # the voice was removed meanwhile
+
+    def stop(self) -> None:
+        """Stop for now. Training continues from its last checkpoint the next time."""
+        if self._process and self._process.poll() is None:
+            self._process.kill()
+            self._process.wait(5)
+        self._process = None
+
+
+def training_text(voice: voices.Voice) -> tuple[str, float | None]:
+    """(what to show under the voice's name, progress from 0 to 1 while training)."""
+    status = voice.training
+    state = status.get("state")
+    if voice.wants_training:
+        done = float(status.get("done") or 0)
+        if paths.training_pause().exists():
+            return "Training continues when you turn off", done
+        if not state:
+            return "Waiting to train", 0.0
+        left = status.get("total_left")
+        return (f"Training, {done:.0%}" + (f", {max(1, round(left / 60))} min left" if left else "")), done
+    if state == "failed":
+        return "Training failed. Works, but less alike", None
+    if state == "done":
+        improved = any(r.get("improved") for r in status.get("results", {}).values())
+        return ("Trained voice" if improved else "Trained. First version was closest"), None
+    return voice.note, None
 
 
 def app_icon() -> QIcon:
@@ -247,6 +331,13 @@ class VoiceRow(QFrame):
         note.setStyleSheet(f"font-size: 12px; color: {MUTED};")
         words.addWidget(name)
         words.addWidget(note)
+        self._note = note
+        self._bar = QProgressBar()
+        self._bar.setTextVisible(False)
+        self._bar.setFixedHeight(4)
+        self._bar.setRange(0, 1000)
+        words.addWidget(self._bar)
+        self.show_training()
         row.addLayout(words, 1)
         self.play_button = self._button("play", f"Listen to {voice.name}", self.play)
         row.addWidget(self.play_button)
@@ -261,6 +352,13 @@ class VoiceRow(QFrame):
         button.setAccessibleName(tip)
         button.clicked.connect(lambda: signal.emit(self.voice))
         return button
+
+    def show_training(self) -> None:
+        text, done = training_text(self.voice)
+        self._note.setText(text)
+        self.setAccessibleName(f"{self.voice.name}, {text}")
+        self._bar.setVisible(done is not None)
+        self._bar.setValue(int((done or 0) * 1000))
 
     def set_chosen(self, chosen: bool) -> None:
         self.setProperty("chosen", "true" if chosen else "false")
@@ -278,21 +376,23 @@ class VoiceRow(QFrame):
 
 
 class AddVoiceDialog(QDialog):
-    def __init__(self, parent: QWidget, source: Path):
+    def __init__(self, parent: QWidget, sources: list[Path]):
         super().__init__(parent)
-        self.source, self.voice = source, None
+        self.sources, self.voice = sources, None
+        source = sources[0]
         self.setWindowTitle("Add a voice")
         self.setMinimumWidth(440)
         box = QVBoxLayout(self)
         box.setContentsMargins(22, 20, 22, 20)
         box.setSpacing(12)
-        box.addWidget(QLabel(f"Recording: {source.name}"))
+        box.addWidget(QLabel(f"Recording: {source.name}" if len(sources) == 1 else f"{len(sources)} recordings"))
         box.addWidget(QLabel("Name"))
         self.name = QLineEdit(source.stem.replace("_", " ")[:40])
         self.name.setMaxLength(40)
         self.name.selectAll()
         box.addWidget(self.name)
-        tip = QLabel("Best results: 8 to 25 seconds of one person talking, with no music or background noise.")
+        tip = QLabel("The app trains itself on this voice, and you can use it while it trains. More talking gives a closer "
+                     "voice: 10 seconds works, 5 minutes is much better. One person only, no music or noise.")
         tip.setObjectName("muted")
         tip.setWordWrap(True)
         box.addWidget(tip)
@@ -343,7 +443,7 @@ class AddVoiceDialog(QDialog):
             if not voices.encoder_ready():
                 voices.download_encoder(self.task.progress.emit)
             self.task.progress.emit(-1)
-            return voices.add_voice(self.source, name)
+            return voices.add_voice(self.sources, name)
 
         self.task = Background(self, work)
         self.task.progress.connect(self._progress)
@@ -383,6 +483,8 @@ class Window(QWidget):
         self.engine: VoiceEngine | None = None
         self.session: LiveSession | None = None
         self.hotkey: windows.Hotkey | None = None
+        self.trainer = Trainer(self)
+        self.trainer.changed.connect(self._training_moved)
         self.voices: list[voices.Voice] = []
         self.rows: list[VoiceRow] = []
         self.playing: VoiceRow | None = None
@@ -438,7 +540,7 @@ class Window(QWidget):
         self.voice_box.addStretch()
         area.setWidget(holder)
         box.addWidget(area, 1)
-        add = QPushButton("Add a voice from a recording")
+        add = QPushButton("Upload a voice")
         add.clicked.connect(self._pick_file)
         box.addWidget(add)
         return panel
@@ -616,8 +718,31 @@ class Window(QWidget):
         for row in self.rows:
             row.set_chosen(row.voice.id == voice.id)
         if self.engine:
-            self.engine.set_voice(voice.embedding)
+            self._load_voice_into_engine(voice)
         self._show_state()
+
+    def _load_voice_into_engine(self, voice: voices.Voice) -> None:
+        trained = voice.trained(self.engine.p.decoder)
+        stamp = (id(self.engine), voice.id, trained.stat().st_mtime if trained else None)
+        if stamp == self._in_engine:
+            return
+        try:
+            self.engine.set_voice(voice.embedding, trained)
+        except Exception as error:      # a damaged file must not cost the user the voice
+            log.error("trained voice could not be loaded: %s", error)
+            self.engine.set_voice(voice.embedding)
+        self._in_engine = stamp
+
+    _in_engine = None
+
+    def _show_training(self) -> None:
+        for row in self.rows:
+            row.show_training()
+
+    def _training_moved(self, voice_id: str) -> None:
+        self._show_training()
+        if self.engine and self.voice and self.voice.id == voice_id:
+            self._load_voice_into_engine(self.voice)        # switches by itself once training is done
 
     def _play_sample(self, voice: voices.Voice) -> None:
         import sounddevice as sd
@@ -651,12 +776,13 @@ class Window(QWidget):
 
     def _pick_file(self) -> None:
         kinds = " ".join(f"*.{ending}" for ending in voices.AUDIO_TYPES)
-        path, _ = QFileDialog.getOpenFileName(self, "Choose a recording", "", f"Audio and video ({kinds});;All files (*)")
-        if path:
-            self._add_voice(Path(path))
+        found, _ = QFileDialog.getOpenFileNames(
+            self, "Choose one or more recordings of the same person", "", f"Audio and video ({kinds});;All files (*)")
+        if found:
+            self._add_voice([Path(path) for path in found])
 
-    def _add_voice(self, source: Path) -> None:
-        dialog = AddVoiceDialog(self, source)
+    def _add_voice(self, sources: list[Path]) -> None:
+        dialog = AddVoiceDialog(self, sources)
         if dialog.exec() == QDialog.Accepted and dialog.voice:
             self.settings.voice = dialog.voice.id
             self._load_voices()
@@ -665,6 +791,8 @@ class Window(QWidget):
         answer = QMessageBox.question(self, "Remove voice", f"Remove “{voice.name}” from this PC?")
         if answer == QMessageBox.Yes:
             self._stop_sample()
+            if self.trainer.voice and self.trainer.voice.id == voice.id:
+                self.trainer.stop()
             voices.remove_voice(voice)
             self._load_voices()
 
@@ -673,8 +801,8 @@ class Window(QWidget):
             event.acceptProposedAction()
 
     def dropEvent(self, event) -> None:
-        source = next(Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile())
-        QTimer.singleShot(0, lambda: self._add_voice(source))
+        sources = [Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile()]
+        QTimer.singleShot(0, lambda: self._add_voice(sources))
 
     # -- devices -------------------------------------------------------------------------
 
@@ -781,9 +909,13 @@ class Window(QWidget):
             return
         if self.cable and self.settings.take_over_mic:
             self._take_microphone()
+        self.trainer.wait(True)
+        self._show_training()
         self._show_state()
 
     def _turn_off(self) -> None:
+        self.trainer.wait(False)
+        self._show_training()
         if self.session:
             self.session.stop()
             self.settings.speech_level_db = self.session.speech_level_db
@@ -954,6 +1086,7 @@ class Window(QWidget):
 
     def closeEvent(self, event) -> None:
         self.timer.stop()
+        self.trainer.stop()
         self._stop_sample()
         self._turn_off()
         if self.hotkey:

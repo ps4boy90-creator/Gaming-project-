@@ -9,6 +9,8 @@
 4. Quantize the matrix multiplications to int8. The 7-bit weight range avoids overflow on
    CPUs without VNNI (Ryzen 5000 and older, Intel 10th gen and older). The vocoder stays in
    floating point: it is cheap to run and int8 adds audible noise to it (5 dB spectral error).
+5. Name every decoder weight after its layer, so that a trained voice can replace them by name,
+   and keep the published decoder weights as the starting point for training.
 
 Needs: numpy, onnx, onnxruntime.
 """
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import shutil
 import urllib.request
 from pathlib import Path
@@ -33,22 +36,41 @@ SOURCES = {
     "dit_120ms.onnx": "1d2bb292220ac718efba40cf4fdf8175d330efd6273970774038b46a35682dea",
     "vocoder.onnx": "8f1153cee321abc3e684744390f0f1c41848c9fa0038af34fc9be2ef0f4fc0f2",
 }
+TRAINABLE = "https://huggingface.co/ASLP-lab/MeanVC2/resolve/39cdd19522fe896c227da691314d9a0e3b995486"
+TRAINABLE_SOURCES = {
+    "fast": ("meanvc2_40ms_40ms.safetensors", "01caafec9a3991a5514df9412952d24ae3370406358a01e20e03df41f2f5d515"),
+    "quality": ("meanvc2_120ms_40ms.safetensors", "04ea21a4fb55400469e6004ae842c3e7f059f759e92946fb95123418cad5d818"),
+}
 PRESETS = {"fast": ("content_80ms", "dit_40ms"), "quality": ("content_160ms", "dit_120ms")}
 
 
-def fetch(name: str, folder: Path) -> Path:
+def fetch(name: str, folder: Path, base: str = REPO, checksum: str = "") -> Path:
+    checksum = checksum or SOURCES[name]
     path = folder / name
     if not path.exists():
         print("downloading", name, flush=True)
         part = path.with_suffix(".part")
-        with urllib.request.urlopen(f"{REPO}/{name}", timeout=60) as src, open(part, "wb") as dst:
+        with urllib.request.urlopen(f"{base}/{name}", timeout=60) as src, open(part, "wb") as dst:
             shutil.copyfileobj(src, dst, 1 << 20)
         part.replace(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != SOURCES[name]:
+    if digest != checksum:
         path.unlink()
         raise SystemExit(f"{name}: checksum mismatch ({digest})")
     return path
+
+
+def read_safetensors(path: Path) -> dict[str, np.ndarray]:
+    data = path.read_bytes()
+    size = int.from_bytes(data[:8], "little")
+    header = json.loads(data[8 : 8 + size])
+    tensors = {}
+    for name, item in header.items():
+        if name != "__metadata__":
+            assert item["dtype"] == "F32", item
+            begin, end = item["data_offsets"]
+            tensors[name] = np.frombuffer(data[8 + size + begin : 8 + size + end], np.float32).reshape(item["shape"])
+    return tensors
 
 
 def unpack_weights(model: onnx.ModelProto) -> None:
@@ -146,6 +168,44 @@ def split_voice(model: onnx.ModelProto) -> tuple[onnx.ModelProto, onnx.ModelProt
     return voice, decoder
 
 
+VOICE_INPUTS = {
+    "/m/temporal_timbre/k_proj/Add_output_0": "voice_keys",
+    "/m/temporal_timbre/v_proj/Add_output_0": "voice_values",
+    "/m/Unsqueeze_output_0": "voice",
+}
+
+
+def rename(model: onnx.ModelProto, names: dict[str, str]) -> None:
+    graph = model.graph
+    for item in (*graph.initializer, *graph.input, *graph.output):
+        item.name = names.get(item.name, item.name)
+    for node in graph.node:
+        node.input[:] = [names.get(n, n) for n in node.input]
+        node.output[:] = [names.get(n, n) for n in node.output]
+
+
+def layer_of(node_name: str) -> str:
+    """/m/transformer_blocks.0/ff/ff/ff.0/ff.0.0/MatMul_quant -> transformer_blocks.0.ff.ff.0.0"""
+    parts: list[str] = []
+    for part in node_name.split("/")[2:-1]:
+        if parts and part.startswith(parts[-1] + "."):
+            parts[-1] = part
+        else:
+            parts.append(part)
+    return ".".join(parts)
+
+
+def name_weights(model: onnx.ModelProto) -> None:
+    names = {t.name: t.name[2:] for t in model.graph.initializer if t.name.startswith("m.")}
+    for node in model.graph.node:
+        if node.op_type == "MatMulInteger" and node.input[1].endswith("_quantized"):
+            base, layer = node.input[1].removesuffix("_quantized"), layer_of(node.name)
+            for ending, name in (("quantized", "int8"), ("scale", "scale"), ("zero_point", "zero")):
+                names[f"{base}_{ending}"] = f"{layer}.weight.{name}"
+    assert len(set(names.values())) == len(names)
+    rename(model, names)
+
+
 def quantize(model: onnx.ModelProto, path: Path) -> None:
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
@@ -180,8 +240,19 @@ def main() -> None:
         print(preset)
         save(load(f"{content}.onnx"), f"content_{preset}.onnx")
         voice, live = split_voice(load(f"{decoder}.onnx"))
+        for model in (voice, live):
+            rename(model, VOICE_INPUTS)
         onnx.save(voice, str(args.out / f"voice_{preset}.onnx"))
         save(live, f"decoder_{preset}.onnx")
+        if not args.float:
+            path = args.out / f"decoder_{preset}.onnx"
+            model = onnx.load(str(path))
+            name_weights(model)
+            onnx.save(model, str(path))
+    # The decoders once more in half precision, as the starting point for training a voice.
+    for preset, (name, checksum) in TRAINABLE_SOURCES.items():
+        tensors = read_safetensors(fetch(name, args.cache, TRAINABLE, checksum))
+        np.savez_compressed(args.out / f"trainable_{preset}.npz", **{n: t.astype(np.float16) for n, t in tensors.items()})
     save(load("vocoder.onnx"), "vocoder.onnx", keep_float=True)
 
 

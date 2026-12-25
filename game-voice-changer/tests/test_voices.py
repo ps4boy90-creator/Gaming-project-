@@ -59,7 +59,7 @@ def test_add_and_remove(tmp_path, male, monkeypatch):
 
     monkeypatch.setattr(voices, "SpeakerEncoder", FakeEncoder)
     write(tmp_path / "friend.m4a", male, 16000, "aac")
-    made = voices.add_voice(tmp_path / "friend.m4a", "Zoë / test")
+    made = voices.add_voice([tmp_path / "friend.m4a"], "Zoë / test")
     assert made.sample.exists() and [v.id for v in voices.load_all() if not v.builtin] == [made.id]
     (voices.user_dir() / "broken").mkdir()
     (voices.user_dir() / "broken" / "voice.json").write_text("{")

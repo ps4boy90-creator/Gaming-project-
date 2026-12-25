@@ -47,7 +47,8 @@ PRESETS = {
 }
 
 
-def _session(path: Path, threads: int):
+def _session(path: Path, threads: int, weights: dict[str, np.ndarray] | None = None):
+    """Load a graph, optionally with some of its weights replaced by others of the same shape."""
     import onnxruntime as ort
 
     options = ort.SessionOptions()
@@ -56,7 +57,12 @@ def _session(path: Path, threads: int):
     # Idle worker threads must sleep instead of spinning, or they steal CPU from the game.
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     options.log_severity_level = 3
-    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    values = {name: ort.OrtValue.ortvalue_from_numpy(array) for name, array in (weights or {}).items()}
+    for name, value in values.items():
+        options.add_initializer(name, value)
+    session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    session._replaced = values      # the session reads this memory for as long as it lives
+    return session
 
 
 def _mel_scale(hz):
@@ -186,9 +192,12 @@ class VoiceEngine:
         self.preset_name = preset
         self.p = PRESETS[preset]
         self._history = 2 * self.p.chunk
+        self._model_dir, self._threads = model_dir, threads
+        self._weights: Path | None = None       # weights learned for one voice, if in use
         self._content = _session(model_dir / f"content_{self.p.encoder}.onnx", threads)
         self._voice_graph = _session(model_dir / f"voice_{self.p.decoder}.onnx", threads)
-        self._decoder = _session(model_dir / f"decoder_{self.p.decoder}.onnx", threads)
+        # The decoder and the voice it speaks in. They change together, so they are one value.
+        self._live = _session(model_dir / f"decoder_{self.p.decoder}.onnx", threads), {}
         self._vocoder = StreamingVocoder(_session(model_dir / "vocoder.onnx", threads))
         self._seed = seed
         self._pitch: PitchShift | None = None
@@ -212,11 +221,23 @@ class VoiceEngine:
         """Seconds of audio that went in and has not come out yet."""
         return (self._samples_in - self._samples_out) / SAMPLE_RATE
 
-    def set_voice(self, embedding: np.ndarray) -> None:
-        """Switch the target voice. Safe to call from another thread while converting."""
-        spk = np.asarray(embedding, np.float32).reshape(1, 256)
-        names = [o.name for o in self._voice_graph.get_outputs()]
-        self._voice = dict(zip(names, self._voice_graph.run(None, {"spk": spk})))
+    def set_voice(self, embedding: np.ndarray, trained: Path | None = None) -> None:
+        """Switch the target voice. Safe to call from another thread while converting.
+
+        `trained` is a file made by `training.train`: a decoder that has learned this one voice.
+        """
+        path = self._model_dir / f"decoder_{self.p.decoder}.onnx"
+        if trained is not None:
+            with np.load(trained) as file:
+                weights = {name: file[name] for name in file.files}
+            voice = {name: weights.pop(name) for name in ("voice", "voice_keys", "voice_values")}
+            self._live = _session(path, self._threads, weights), voice
+        else:
+            spk = np.asarray(embedding, np.float32).reshape(1, 256)
+            names = [o.name for o in self._voice_graph.get_outputs()]
+            voice = dict(zip(names, self._voice_graph.run(None, {"spk": spk})))
+            self._live = (self._live[0] if self._weights is None else _session(path, self._threads)), voice
+        self._weights = trained
 
     def set_pitch(self, semitones: float) -> None:
         """Make the converted voice higher or lower. 0 is the closest match to the sample."""
@@ -263,6 +284,14 @@ class VoiceEngine:
         self._samples_out += len(out)
         return out
 
+    def content_of(self, samples: np.ndarray) -> np.ndarray:
+        """What is being said in a whole recording: one row per 10 ms, exactly as heard live."""
+        self.reset()
+        self._encode(np.asarray(samples, np.float32))
+        content = self._cond
+        self.reset()
+        return content
+
     def _encode(self, samples: np.ndarray) -> None:
         p = self.p
         self._samples = np.concatenate([self._samples, samples])
@@ -302,15 +331,16 @@ class VoiceEngine:
         if self._decoder_offset >= OFFSET_LIMIT:
             self._reset_decoder()
         times = np.linspace(1.0, 0.0, p.steps + 1, dtype=np.float32)
+        decoder, voice = self._live
         feed = {
             "cond": np.ascontiguousarray(cond[None]),
-            **self._voice,
+            **voice,
             "offset": np.array(self._decoder_offset, np.int64),
             "k_cache": self._k,
             "v_cache": self._v,
         }
         for i in range(p.steps):
-            velocity, k, v = self._decoder.run(None, {**feed, "x": x, "t": times[i : i + 1], "r": times[i + 1 : i + 2]})
+            velocity, k, v = decoder.run(None, {**feed, "x": x, "t": times[i : i + 1], "r": times[i + 1 : i + 2]})
             x = x - (times[i] - times[i + 1]) * velocity
         # The decoder looks back at most two chunks. The graphs return everything ever seen, so
         # trim here or the work per chunk grows for as long as someone keeps talking.

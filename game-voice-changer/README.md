@@ -1,7 +1,8 @@
 # Game Voice Changer
 
 A Windows app that changes your voice while you talk, in any online game or voice chat. Pick one of six
-built-in female voices, or upload a recording of someone and sound like them.
+built-in female voices, or upload a recording of someone: the app trains itself on that voice, and you sound
+like them live.
 
 Everything runs on your PC. Your voice is never sent anywhere.
 
@@ -26,11 +27,19 @@ Everything runs on your PC. Your voice is never sent anywhere.
 If you use push-to-talk, keep holding the key for about half a second after you finish. The changed voice
 arrives 0.35 to 0.5 seconds after you speak, and letting go early cuts off the end.
 
-## Add someone's voice
+## Upload someone's voice
 
-Press **Add a voice from a recording**, or drop a file on the window. MP3, WAV, M4A and most video files work.
-Use 8 to 25 seconds of one person talking, without music or noise. Only add people who agreed to it.
-The first time, the app downloads a 353 MB model that analyses voices.
+Press **Upload a voice**, or drop files on the window. MP3, WAV, M4A and most video files work, and you can pick
+several recordings of the same person at once. Use one person talking, without music or noise. Only add people who
+agreed to it. The first time, the app downloads a 353 MB model that analyses voices.
+
+You can use the voice right away. Training then starts by itself and makes it closer; the bar under the voice's name
+shows how far it is. When it is done, the app switches to the trained voice, also if you are talking at that moment.
+
+- Training pauses while the voice changer is on, so your game keeps its processor time. Leave the app open and turned
+  off for a while after uploading.
+- You can close the app. Training continues where it stopped the next time you open it.
+- If a trained version does not sound closer than the first impression, the app keeps the first impression.
 
 ## If something is off
 
@@ -54,6 +63,7 @@ python -m pytest
 python main.py
 ```
 
+`gvc/training.py` trains the converter on one voice (`python main.py --train VOICE_FOLDER`),
 `gvc/engine.py` is the streaming converter, `gvc/live.py` connects it to sound devices, `gvc/ui.py` is the
 window. The GitHub workflow builds the installer and tests the installed app on Windows with live sound.
 Licences are in `THIRD_PARTY.md`.

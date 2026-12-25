@@ -13,7 +13,14 @@ def main() -> int:
     parser.add_argument("--speech", type=Path)
     parser.add_argument("--feed")
     parser.add_argument("--mic")
+    parser.add_argument("--train", type=Path, metavar="VOICE_FOLDER")
+    parser.add_argument("--parent", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.train:
+        del os.environ["OPENBLAS_NUM_THREADS"]
+        from gvc import training
+
+        return training.main(args.train, args.parent)
     if args.self_test:
         from gvc import selftest
 

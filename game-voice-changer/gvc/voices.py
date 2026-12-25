@@ -20,7 +20,8 @@ from .engine import SAMPLE_RATE, SpeakerEncoder
 
 MIN_SECONDS = 3.0
 GOOD_SECONDS = 8.0
-MAX_SECONDS = 25.0
+MAX_SECONDS = 25.0             # used for the first impression of a voice
+TRAINING_SECONDS = 15 * 60     # used for training, at most
 AUDIO_TYPES = ("wav", "mp3", "m4a", "aac", "ogg", "opus", "flac", "wma", "mp4", "mov", "webm", "mkv")
 
 ENCODER_URL = (
@@ -42,6 +43,32 @@ class Voice:
     embedding: np.ndarray
     sample: Path
     builtin: bool
+
+    @property
+    def folder(self) -> Path:
+        return self.sample.parent
+
+    @property
+    def speech(self) -> Path:
+        """Everything the person said in the uploaded recordings; training learns from it."""
+        return self.folder / "speech.flac"
+
+    def trained(self, decoder: str) -> Path | None:
+        """Weights learned for this voice, for one of the two decoders ("fast" or "quality")."""
+        path = self.folder / f"trained_{decoder}.npz"
+        return path if not self.builtin and path.exists() else None
+
+    @property
+    def training(self) -> dict:
+        """How training this voice is going: see training.Status. Empty if it has not started."""
+        try:
+            return json.loads((self.folder / "training.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    @property
+    def wants_training(self) -> bool:
+        return not self.builtin and self.speech.exists() and self.training.get("state") not in ("done", "failed")
 
 
 def _read(folder: Path, builtin: bool) -> Voice:
@@ -87,7 +114,7 @@ def read_audio(path: Path) -> np.ndarray:
                 for piece in resampler.resample(frame):
                     parts.append(piece.to_ndarray().reshape(-1))
                     total += len(parts[-1])
-                if total > rate * 300:      # five minutes is far more than enough
+                if total > rate * 2 * TRAINING_SECONDS:
                     break
     except av.FFmpegError as error:
         raise VoiceError("That file could not be read as audio. Try an MP3, WAV or M4A.") from error
@@ -96,8 +123,8 @@ def read_audio(path: Path) -> np.ndarray:
     return resample(np.concatenate(parts).astype(np.float32), rate, SAMPLE_RATE)
 
 
-def pick_speech(audio: np.ndarray) -> np.ndarray:
-    """Keep the parts with talking (up to MAX_SECONDS), at a standard level."""
+def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MIN_SECONDS) -> np.ndarray:
+    """Keep the parts with talking (up to `limit` seconds), at a standard level."""
     block = SAMPLE_RATE // 50
     count = len(audio) // block
     if count == 0:
@@ -111,12 +138,12 @@ def pick_speech(audio: np.ndarray) -> np.ndarray:
     # Keep 200 ms around speech so words are not chopped.
     keep = np.convolve(speech, np.ones(21), mode="same") > 0
     seconds = speech.sum() * block / SAMPLE_RATE
-    if seconds < MIN_SECONDS:
+    if seconds < least:
         raise VoiceError(
             f"Only {seconds:.1f} seconds of talking found. Use at least {MIN_SECONDS:.0f} seconds; "
             f"{GOOD_SECONDS:.0f} to {MAX_SECONDS:.0f} is best."
         )
-    picked = blocks[keep].reshape(-1)[: int(MAX_SECONDS * SAMPLE_RATE)]
+    picked = blocks[keep].reshape(-1)[: int(limit * SAMPLE_RATE)]
     rms = np.sqrt(np.mean(picked.astype(np.float64) ** 2))
     return np.clip(picked * (10 ** (-23 / 20) / rms), -1, 1).astype(np.float32)
 
@@ -181,13 +208,27 @@ def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speec
     (folder / "voice.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
 
 
-def add_voice(source: Path, name: str) -> Voice:
-    speech = pick_speech(read_audio(source))
-    embedding = SpeakerEncoder(encoder_path()).embed(speech)
+def embed_all(speech: np.ndarray, encoder: SpeakerEncoder) -> np.ndarray:
+    """One embedding for a long recording: the average over up to five stretches of it."""
+    size = int(MAX_SECONDS * SAMPLE_RATE)
+    if len(speech) <= size:
+        return encoder.embed(speech)
+    starts = np.linspace(0, len(speech) - size, min(5, -(-len(speech) // size))).astype(int)
+    return np.mean([encoder.embed(speech[i : i + size]) for i in starts], axis=0)
+
+
+def add_voice(sources: list[Path], name: str) -> Voice:
+    """Create a voice from one or more recordings of the same person."""
+    import soundfile as sf
+
+    recordings = [read_audio(source) for source in sources]
+    speech = pick_speech(np.concatenate(recordings), TRAINING_SECONDS)
+    embedding = embed_all(speech, SpeakerEncoder(encoder_path()))
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "voice"
     folder = user_dir() / f"{slug}-{uuid.uuid4().hex[:6]}"
     note = "Your upload" if len(speech) >= GOOD_SECONDS * SAMPLE_RATE else "Your upload. A longer sample would match better"
     write_voice(folder, name, note, embedding, speech)
+    sf.write(folder / "speech.flac", speech, SAMPLE_RATE)
     return _read(folder, False)
 
 

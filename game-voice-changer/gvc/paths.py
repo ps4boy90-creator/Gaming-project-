@@ -22,6 +22,11 @@ def presets_dir() -> Path:
     return program_dir() / "presets"
 
 
+def training_pause() -> Path:
+    """While this file exists, training waits: the processor belongs to the live voice."""
+    return data_dir() / "training.pause"
+
+
 def data_dir() -> Path:
     if "GVC_DATA" in os.environ:
         base = Path(os.environ["GVC_DATA"])
