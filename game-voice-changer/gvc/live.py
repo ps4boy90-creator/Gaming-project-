@@ -13,7 +13,7 @@ from . import windows
 from .dsp import AutoGain, SpeechGate, StreamResampler, limit, rms_db
 from .engine import SAMPLE_RATE, VoiceEngine
 
-BASE_GUARD = 0.020      # spare audio kept ready to hide small hiccups
+BASE_GUARD = 0.030      # spare audio kept ready to hide small hiccups
 AUDIBLE_DB = -50.0      # a gap after anything quieter than this cannot be heard
 CATCH_UP = 0.060        # running this much later than planned means: skip ahead
 MAX_GUARD = 0.120

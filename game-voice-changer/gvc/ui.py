@@ -179,7 +179,7 @@ def training_text(voice: voices.Voice) -> tuple[str, float | None]:
         return "Training failed. Works, but less alike", None
     if state == "done":
         improved = any(r.get("improved") for r in status.get("results", {}).values())
-        return ("Trained voice" if improved else "Trained. First impression was closest"), None
+        return ("Trained voice" if improved else "Trained, kept first version"), None
     return voice.note, None
 
 
