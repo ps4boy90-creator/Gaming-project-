@@ -629,11 +629,11 @@ class Window(QWidget):
     def _offer_card(self, card) -> None:
         if card is None:
             return
-        self.card_title.setText(f"Your {card.name} can make uploaded voices much closer")
+        self.card_title.setText(f"Your {card.name} can train better voices")
         size = gpu.download_bytes() / 1e9
         self.card_text.setText(card.problem or (
-            f"One-time setup: a {size:.1f} GB download from PyTorch, NVIDIA and Hugging Face. "
-            "After that, the app trains every uploaded voice on your graphics card by itself."))
+            f"One-time setup: a {size:.1f} GB download from PyTorch, NVIDIA and Hugging Face. After that, the app "
+            "trains every uploaded voice on your graphics card by itself. Words come out clearer and the sound is fuller."))
         self.card_go.setVisible(not card.problem)
         self.card_notice.show()
 

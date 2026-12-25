@@ -80,8 +80,16 @@ jobs:
         env:
           GVC_CARD: cpu       # this machine has no card; everything else is as on a player's PC
         run: |
-          $test = Start-Process $env:APP -Wait -PassThru -ArgumentList "--self-test", "card.json", "--card"
-          Get-Content card.json, card.crash.txt -ErrorAction SilentlyContinue
+          $data = "$env:LOCALAPPDATA\GameVoiceChanger"
+          $test = Start-Process $env:APP -PassThru -ArgumentList "--self-test", "card.json", "--card"
+          $null = $test.Handle
+          for ($i = 0; $i -lt 50 -and -not $test.HasExited; $i++) {
+            Start-Sleep 30
+            $size = (Get-ChildItem "$data\graphics" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+            "{0:HH:mm:ss} pack {1:N2} GB | {2}" -f (Get-Date), ($size / 1e9), (Get-Content "$data\voices\*\training.json" -ErrorAction SilentlyContinue)
+          }
+          Get-Content "$data\card-test.log", card.json, card.crash.txt -ErrorAction SilentlyContinue
+          if (-not $test.HasExited) { Stop-Process -Name GameVoiceChanger -Force; throw "card test took too long" }
           if ($test.ExitCode) { throw "card test failed" }
           Remove-Item -Recurse -Force "$env:LOCALAPPDATA\GameVoiceChanger\graphics"
       - name: Open the window

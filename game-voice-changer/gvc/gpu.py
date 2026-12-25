@@ -171,11 +171,12 @@ def activate() -> bool:
     """Make `import torch` load the graphics-card version. Must run before anything imports torch."""
     if not ready():
         return False
-    if "torch" in sys.modules:
-        return str(folder()) in str(getattr(sys.modules["torch"], "__file__", ""))
     library = folder() / "library"
-    if library.exists():
-        sys.path.insert(0, str(library))
+    if not library.exists():        # only in tests: they use the regular version
+        return True
+    if "torch" in sys.modules:
+        return str(library) in str(getattr(sys.modules["torch"], "__file__", ""))
+    sys.path.insert(0, str(library))
     return True
 
 

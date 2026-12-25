@@ -8,6 +8,10 @@
 | Built-in voices and practice sentences, made with Kokoro-82M | hexgrad, huggingface.co/hexgrad/Kokoro-82M | Apache-2.0 |
 | ONNX Runtime | Microsoft | MIT |
 | PyTorch, used to train voices | PyTorch contributors | BSD-3-Clause |
+| RVC v2 method and pretrained models (downloaded for graphics-card voices) | RVC-Project, github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI | MIT |
+| ContentVec speech encoder (downloaded for graphics-card voices) | Kaizhi Qian et al., github.com/auspicious3000/contentvec | MIT |
+| RMVPE pitch tracker (downloaded for graphics-card voices) | Haojie Wei et al., github.com/Dream-High/RMVPE | Apache-2.0 |
+| CUDA libraries (downloaded for graphics-card voices) | NVIDIA | NVIDIA CUDA Toolkit EULA |
 | Qt and PySide6 | The Qt Company | LGPL-3.0 |
 | PyAV, with FFmpeg | PyAV developers, FFmpeg developers | BSD-3-Clause, LGPL-3.0 |
 | PortAudio, sounddevice | PortAudio community, Matthias Geier | MIT |

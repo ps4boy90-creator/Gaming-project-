@@ -44,6 +44,19 @@ Press **+** next to a voice to add more recordings of that person later. When it
 - The app checks the result with several test speakers. If the trained version is not clearly closer, it keeps the
   first impression.
 
+## With an NVIDIA graphics card
+
+If your PC has an NVIDIA card with 6 GB of memory or more, the app offers a one-time setup: a 2.8 GB download, with about
+9 GB of free disk space needed while it installs. From then on every uploaded voice is trained on the card with a larger
+model (RVC v2). Compared with the light version, words come out clearer and the voice keeps its full sound range. Voices you
+uploaded before are trained again by themselves.
+
+- Upload at least a minute of clean talking; 5 to 10 minutes is best. Good recordings matter more than long ones.
+- Training stops and frees the card's memory when you turn the voice changer on, and continues when you turn it off.
+- While you play, the card works on your voice about ten times a second. If that costs too many frames, set **Speed** to
+  Closest match, which needs the card less often.
+- If a game leaves no room on the card, the app carries on with the light version of the voice.
+
 ## If something is off
 
 | Problem | Try |
@@ -67,6 +80,7 @@ python main.py
 ```
 
 `gvc/training.py` trains the converter on one voice (`python main.py --train VOICE_FOLDER`),
+`gvc/rvc.py`, `gvc/rvc_training.py` and `gvc/rvc_live.py` are the graphics-card voices, `gvc/gpu.py` sets the card up,
 `gvc/engine.py` is the streaming converter, `gvc/live.py` connects it to sound devices, `gvc/ui.py` is the
 window. The GitHub workflow builds the installer and tests the installed app on Windows with live sound.
 Licences are in `THIRD_PARTY.md`.

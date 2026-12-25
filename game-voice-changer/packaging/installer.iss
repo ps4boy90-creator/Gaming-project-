@@ -1,5 +1,5 @@
 ; Inno Setup recipe:  iscc packaging\installer.iss
-#define Version "1.1.0"
+#define Version "1.2.0"
 
 [Setup]
 AppId={{6E0F6C1B-5B0C-4B63-9C56-8C1D7C1F0A52}
