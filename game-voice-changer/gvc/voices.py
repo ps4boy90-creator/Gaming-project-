@@ -20,7 +20,7 @@ from .engine import SAMPLE_RATE, SpeakerEncoder
 
 MIN_SECONDS = 3.0
 MAX_SECONDS = 25.0             # used for the first impression of a voice
-LEAST_TRAINING_SECONDS = 120.0  # with less, training does not get closer than the first impression
+LEAST_TRAINING_SECONDS = 30.0   # gains grow with length: small at 30 s, clear from 60 s, best from 5 min
 TRAINING_SECONDS = 15 * 60     # used for training, at most
 PIECE_SECONDS = 8.0            # how finely a recording is checked for other people
 SAME_PERSON = 0.5              # likeness of two pieces: one person gives 0.7 to 0.9, two people 0.1 to 0.3
@@ -154,7 +154,7 @@ def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MI
     if seconds < least:
         raise VoiceError(
             f"Only {seconds:.1f} seconds of talking found. Use at least {MIN_SECONDS:.0f} seconds; "
-            f"with {LEAST_TRAINING_SECONDS / 60:.0f} minutes the app can train on the voice."
+            f"with {LEAST_TRAINING_SECONDS:.0f} seconds or more the app can train on the voice."
         )
     picked = blocks[keep].reshape(-1)[: int(limit * SAMPLE_RATE)]
     rms = np.sqrt(np.mean(picked.astype(np.float64) ** 2))

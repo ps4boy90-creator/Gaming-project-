@@ -566,7 +566,7 @@ def train(folder: Path) -> dict:
     voice = np.asarray(info["embedding"], np.float32)
     speech = sf.read(folder / "speech.flac", dtype="float32")[0]
     # Keep a part from the end out of training, to judge the result by.
-    held = int(np.clip(0.12 * len(speech), 10 * SAMPLE_RATE, 25 * SAMPLE_RATE))
+    held = int(np.clip(0.12 * len(speech), 8 * SAMPLE_RATE, 25 * SAMPLE_RATE))
     speech, unseen = speech[:-held], speech[-held:]
     seconds = len(speech) / SAMPLE_RATE
 

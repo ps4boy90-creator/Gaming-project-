@@ -96,7 +96,7 @@ def uploaded(tmp_path, monkeypatch, male):
 def judge(*likeness):
     class Fake:
         def __init__(self, voice, decoder, unseen):
-            assert len(unseen) >= 10 * 16000
+            assert len(unseen) >= 8 * 16000
 
         def __call__(self, trained):
             return {"likeness": likeness if trained else [0.5] * len(likeness), "clearness": 0.9, "level_db": -20}

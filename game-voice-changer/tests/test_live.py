@@ -82,6 +82,14 @@ def test_real_voice_switch(engine, mic):
     assert out[48000 * 6 :].std() > 0.01 and np.abs(out).max() <= 1.0
 
 
+def test_first_word_allows_for_a_slow_computer(models):
+    e = VoiceEngine(models, "quality")
+    e.warm_up()
+    assert 0 < e.slowest < 1
+    e.slowest = 0.080
+    assert Converter(e, Controls(), 48000).delay >= e.delay + 0.080
+
+
 def test_playout_counts_dropouts_only_during_speech():
     p = Playout(16000)
     p.push(np.ones(800, np.float32), 16000, 0.0)

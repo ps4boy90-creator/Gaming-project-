@@ -402,9 +402,9 @@ class AddVoiceDialog(QDialog):
         self.name.setMaxLength(40)
         self.name.selectAll()
         box.addWidget(self.name)
-        tip = QLabel(f"You can use the voice right away. With {voices.LEAST_TRAINING_SECONDS / 60:.0f} minutes of talking or "
-                     "more, the app also trains itself on it and gets closer; 5 minutes or more is best. "
-                     "One person only, no music or noise.")
+        tip = QLabel(f"You can use the voice right away. With {voices.LEAST_TRAINING_SECONDS:.0f} seconds of talking or more, "
+                     "the app also trains itself on it and gets closer. The more talking the closer: 5 minutes is best. "
+                     "Avoid music and noise; other people in the recording are left out.")
         tip.setObjectName("muted")
         tip.setWordWrap(True)
         box.addWidget(tip)

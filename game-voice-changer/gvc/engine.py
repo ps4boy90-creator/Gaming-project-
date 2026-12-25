@@ -14,6 +14,7 @@ The target voice is a 256-number embedding made once per uploaded sample (see
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -201,6 +202,7 @@ class VoiceEngine:
         self._vocoder = StreamingVocoder(_session(model_dir / "vocoder.onnx", threads))
         self._seed = seed
         self._pitch: PitchShift | None = None
+        self.slowest = 0.0      # seconds; measured by warm_up
         self.set_voice(np.zeros(256, np.float32))
         self.reset()
 
@@ -265,7 +267,17 @@ class VoiceEngine:
         self._decoder_offset = 0
 
     def warm_up(self) -> None:
-        self.process(np.zeros(SAMPLE_RATE, np.float32))
+        """Get past the slow first calls, then measure how long this computer needs at worst.
+
+        Playback has to allow for the slowest conversion from the first word on.
+        """
+        noise = np.random.default_rng(0).standard_normal(2 * SAMPLE_RATE).astype(np.float32) * 0.05
+        times = []
+        for i in range(0, len(noise), HOP):
+            began = time.perf_counter()
+            self.process(noise[i : i + HOP])
+            times.append(time.perf_counter() - began)
+        self.slowest = max(times[len(times) // 3 :])
         self.reset()
 
     def process(self, samples: np.ndarray) -> np.ndarray:

@@ -30,16 +30,19 @@ arrives 0.35 to 0.5 seconds after you speak, and letting go early cuts off the e
 ## Upload someone's voice
 
 Press **Upload a voice**, or drop files on the window. MP3, WAV, M4A and most video files work, and you can pick
-several recordings of the same person at once. Use one person talking, without music or noise. Only add people who
-agreed to it. The first time, the app downloads a 353 MB model that analyses voices.
+several recordings of the same person at once. Avoid music and noise. If other people talk in the recording too, the
+app keeps the one who talks most. Only add people who agreed to it. The first time, the app downloads a 353 MB model
+that analyses voices.
 
-You can use the voice right away. Training then starts by itself and makes it closer; the bar under the voice's name
-shows how far it is. When it is done, the app switches to the trained voice, also if you are talking at that moment.
+You can use the voice right away. If there are at least 30 seconds of talking, training then starts by itself and makes
+it closer; the bar under the voice's name shows how far it is. More talking gives a closer voice: 5 minutes is best.
+Press **+** next to a voice to add more recordings of that person later. When it is done, the app switches to the trained voice, also if you are talking at that moment.
 
 - Training pauses while the voice changer is on, so your game keeps its processor time. Leave the app open and turned
   off for a while after uploading.
 - You can close the app. Training continues where it stopped the next time you open it.
-- If a trained version does not sound closer than the first impression, the app keeps the first impression.
+- The app checks the result with several test speakers. If the trained version is not clearly closer, it keeps the
+  first impression.
 
 ## If something is off
 

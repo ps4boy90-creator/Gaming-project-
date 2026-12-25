@@ -120,7 +120,8 @@ class Converter:
         self.controls = controls
         self.input_rate = input_rate
         self.guard = BASE_GUARD
-        self.slowest = 0.030        # longest recent conversion, seconds; playback must allow for it
+        # Longest recent conversion, seconds; playback must allow for it.
+        self.slowest = max(0.030, 1.25 * engine.slowest)
         self.load = 0.0
         self.gate = SpeechGate(controls.threshold_db)
         self.gain = AutoGain(level_db=speech_level_db)
