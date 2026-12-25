@@ -175,8 +175,7 @@ def test_interrupted_training_continues(uploaded, monkeypatch):
 def test_failure_is_reported_not_repeated(uploaded, monkeypatch):
     monkeypatch.setattr(training, "train", lambda folder: 1 / 0)
     monkeypatch.setattr(training.windows, "stay_in_background", lambda: None)
-    with pytest.raises(ZeroDivisionError):
-        training.main(uploaded.folder)
+    assert training.main(uploaded.folder) == 1      # an escaping error would open a box on Windows and wait there
     assert json.loads((uploaded.folder / "training.json").read_text())["state"] == "failed"
     assert not uploaded.wants_training
 

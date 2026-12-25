@@ -183,7 +183,6 @@ def check_training() -> dict:
     """Upload a voice and train on it exactly as the window does: this program starts itself with --train."""
     import os
     import subprocess
-    import sys
 
     # One voice, long enough to train on. (Repeating it teaches nothing new, but tests everything.)
     # A few seconds of somebody else are mixed in, which the app has to notice and leave out.
@@ -191,9 +190,8 @@ def check_training() -> dict:
     sample, stranger = builtin[0].sample, builtin[1].sample
     voice = voices.add_voice([*[sample] * 8, stranger, *[sample] * 4], "Self test")
     try:
-        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
         began = time.perf_counter()
-        code = subprocess.run([*program, "--train", str(voice.folder), "--parent", str(os.getpid())], timeout=1500).returncode
+        code = subprocess.run([*paths.command(), "--train", str(voice.folder), "--parent", str(os.getpid())], timeout=1500).returncode
         status = voice.training
         result = {"left_out": voice.note, "exit_code": code, "seconds": round(time.perf_counter() - began), **status}
         spoke = {}
@@ -214,7 +212,6 @@ def check_card(steps: str) -> dict:
     """Set up the graphics-card pack for real and train with it. Works without a card, only slower."""
     import os
     import subprocess
-    import sys
 
     from . import gpu
 
@@ -224,22 +221,47 @@ def check_card(steps: str) -> dict:
     sample = next(v for v in voices.load_all() if v.builtin).sample
     voice = voices.add_voice([sample] * 4, "Card test")
     try:
-        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
         environment = {**os.environ, "GVC_TRAIN_STEPS": steps}
         output = paths.data_dir() / "card-test.log"
         with open(output, "w") as file:
-            code = subprocess.run([*program, "--train", str(voice.folder)], timeout=3000, env=environment,
+            code = subprocess.run([*paths.command(), "--train", str(voice.folder)], timeout=3000, env=environment,
                                   stdout=file, stderr=file).returncode
         status = voice.training
         log_text = output.read_text("utf-8", "replace")
+        live = speak_on_card(voice)
         return {
             "card": str(gpu.card()), "download_gb": round(gpu.download_bytes() / 1e9, 2),
             "install_seconds": round(installed - began), "train_seconds": round(time.perf_counter() - installed),
-            "exit_code": code, **status, "log": log_text[-1500:],
-            "ok": code == 0 and status.get("state") == "done" and not status.get("card_problem") and "+cu" in log_text,
+            "exit_code": code, **status, "log": log_text[-1500:], "live": live,
+            "ok": live["ok"] and code == 0 and status.get("state") == "done" and not status.get("card_problem") and "+cu" in log_text,
         }
     finally:
         voices.remove_voice(voice)
+
+
+def speak_on_card(voice: voices.Voice) -> dict:
+    """Speak in a card-trained voice in this process, with the window's libraries loaded first as in the app."""
+    import soundfile as sf
+
+    from . import gpu, ui  # noqa: F401
+
+    device = gpu.device()
+    if device is None:
+        return {"ok": False, "error": "PyTorch does not load next to the window"}
+    import torch
+
+    from .rvc_live import StudioEngine
+    from .rvc_training import Listener
+
+    engine = StudioEngine(Listener(gpu.models(), device), "balanced")
+    engine.set_voice(voice.studio)
+    engine.warm_up()
+    speech, rate = sf.read(voice.sample, dtype="float32")
+    speech = resample(speech, rate, SAMPLE_RATE)[: 3 * SAMPLE_RATE]
+    began = time.perf_counter()
+    sound = np.concatenate([engine.process(speech[i : i + 1600]) for i in range(0, len(speech), 1600)])
+    return {"torch": torch.__version__, "out_db": round(float(rms_db(sound)), 1), "seconds": round(len(sound) / engine.rate, 2),
+            "took": round(time.perf_counter() - began, 1), "ok": "+cu" in torch.__version__ and float(rms_db(sound)) > -50}
 
 
 def check_hotkey() -> dict:

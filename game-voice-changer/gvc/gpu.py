@@ -169,7 +169,7 @@ def install(progress: Callable[[float], None] = lambda _: None) -> None:
 
 def activate() -> bool:
     """Make `import torch` load the graphics-card version. Must run before anything imports torch."""
-    if not ready():
+    if not ready() or "GVC_NO_CARD" in os.environ:
         return False
     library = folder() / "library"
     if not library.exists():        # only in tests: they use the regular version
@@ -177,7 +177,33 @@ def activate() -> bool:
     if "torch" in sys.modules:
         return str(library) in str(getattr(sys.modules["torch"], "__file__", ""))
     sys.path.insert(0, str(library))
+    if IS_WINDOWS:
+        _show_libraries(library)
     return True
+
+
+def _show_libraries(library: Path) -> None:
+    """Tell Windows and NVIDIA's own loader where the card's libraries are.
+
+    PyTorch expects them where Python packages are normally installed, which this app does not have.
+    """
+    import site
+
+    site.getsitepackages = lambda prefixes=None: [str(library)]
+    site.ENABLE_USER_SITE = False
+    folders = sorted({str(file.parent) for file in (library / "nvidia").rglob("*.dll")})
+    for path in folders:
+        os.add_dll_directory(path)
+    os.environ["PATH"] = os.pathsep.join([*folders, os.environ.get("PATH", "")])     # some load others by name only
+
+
+def train_without(voice: Path) -> int:
+    """Train without the pack, in a new process: a PyTorch that failed to load cannot be replaced in this one."""
+    command = [*paths.command(), "--train", str(voice), "--parent", str(os.getpid())]
+    return subprocess.call(
+        command, env={**os.environ, "GVC_NO_CARD": "1"}, stdin=subprocess.DEVNULL,
+        stdout=sys.stdout or subprocess.DEVNULL, stderr=sys.stderr or subprocess.DEVNULL,
+        creationflags=0x08000000 if IS_WINDOWS else 0)
 
 
 def device():

@@ -21,7 +21,14 @@ def main() -> int:
         del os.environ["OPENBLAS_NUM_THREADS"]
         from gvc import gpu
 
-        gpu.activate()      # decides which PyTorch the next line loads
+        if gpu.activate():      # decides which PyTorch is loaded
+            try:
+                import torch  # noqa: F401
+            except (ImportError, OSError):
+                import traceback
+
+                traceback.print_exc()
+                return gpu.train_without(args.train)
         from gvc import training
 
         return training.main(args.train, args.parent)

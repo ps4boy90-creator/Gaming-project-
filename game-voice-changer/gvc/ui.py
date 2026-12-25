@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -131,9 +132,9 @@ class Trainer(QObject):
         status = self.voice.training
         if self._process.poll() is not None:
             # Training on the graphics card ends itself to make room for a game; it starts again later.
-            if status.get("state") not in ("done", "failed", "paused"):
-                log.error("training of %s ended early (%s)", self.voice.id, self._process.returncode)
-                self._mark_failed()
+            if self._process.returncode and self.voice.wants_training:
+                log.error("training of %s crashed (%s)", self.voice.id, self._process.returncode)
+                self._after_crash(status)
             self._process = None
             self.changed.emit(self.voice.id)
         elif status != self._seen:
@@ -141,17 +142,21 @@ class Trainer(QObject):
             self.changed.emit(self.voice.id)
 
     def _start(self) -> None:
-        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
         with open(paths.data_dir() / "training.log", "w") as output:
             self._process = subprocess.Popen(
-                [*program, "--train", str(self.voice.folder), "--parent", str(os.getpid())],
+                [*paths.command(), "--train", str(self.voice.folder), "--parent", str(os.getpid())],
                 stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+                env={**os.environ, "GVC_NO_CARD": "1"} if self.voice.training.get("crashed") else None,
                 creationflags=0x08000000 if windows.IS_WINDOWS else 0)      # no console window
         self.changed.emit(self.voice.id)
 
-    def _mark_failed(self) -> None:
+    def _after_crash(self, status: dict) -> None:
+        """Try once more without the graphics card if that was in use, then leave it."""
+        card = gpu.ready()
+        again = card and not status.get("on_card") and not status.get("crashed")
         try:
-            (self.voice.folder / "training.json").write_text('{"state": "failed"}', "utf-8")
+            (self.voice.folder / "training.json").write_text(
+                json.dumps({"crashed": True} if again else {"state": "failed", "on_card": card}), "utf-8")
         except OSError:
             pass        # the voice was removed meanwhile
 

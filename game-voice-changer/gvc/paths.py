@@ -36,3 +36,8 @@ def data_dir() -> Path:
         base = Path.home() / ".local" / "share" / APP_ID
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def command() -> list[str]:
+    """How to start this program again."""
+    return [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(program_dir() / "main.py")]

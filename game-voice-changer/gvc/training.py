@@ -268,9 +268,14 @@ def practice_voices() -> list[np.ndarray]:
 class Status:
     """What the window shows. Written to training.json next to the voice."""
 
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, go_on: bool = False):
         self._path = folder / "training.json"
         self.values = {"state": "running", "stage": "Getting ready", "done": 0.0, "total_left": None}
+        if go_on:
+            try:
+                self.values |= json.loads(self._path.read_text("utf-8"))
+            except (OSError, ValueError):
+                pass
 
     def update(self, **values) -> None:
         self.values |= values
@@ -628,7 +633,7 @@ def train_on_card(folder: Path, status: Status, device: torch.device) -> dict:
             gain = better_on_card(score, before)
             print(f"step {step}: likeness {np.mean(score['likeness']):.3f} (light voice {np.mean(before['likeness']):.3f}), "
                   f"clearness {score['clearness']:.3f} ({before['clearness']:.3f}), {rvc_training.fit.losses}", flush=True)
-            if gain > best["gain"]:
+            if gain > best["gain"] or "GVC_CARD" in os.environ:     # tests are too short to improve anything
                 best = {**score, "gain": gain, "step": step}
                 _save_atomically(result, lambda file: torch.save(candidate, file))
                 _save_atomically(notes, lambda file: file.write(json.dumps(best).encode()))
@@ -669,7 +674,7 @@ def train(folder: Path) -> dict:
 
         try:
             result = train_on_card(folder, status, card)
-            if result["improved"] or "GVC_CARD" in os.environ:      # tests stop here either way
+            if result["improved"]:
                 status.update(state="done", stage="Trained", done=1.0, total_left=0, on_card=True, results={"studio": result})
                 return {"studio": result}
         except Paused:
@@ -679,7 +684,9 @@ def train(folder: Path) -> dict:
 
             traceback.print_exc()
             status.update(card_problem=True)
-    status.update(on_card=card is not None or gpu.ready())
+    elif gpu.ready():
+        status.update(card_problem=True)
+    status.update(on_card=gpu.ready())
     return train_light(folder, status)
 
 
@@ -736,10 +743,13 @@ def main(folder: Path, parent: int | None = None) -> int:
         train(folder)
         return 0
     except Exception as error:
+        status = Status(folder, go_on=True)
         if type(error).__name__ == "Paused":
-            status = Status(folder)
-            status.values |= json.loads((folder / "training.json").read_text("utf-8"))
             status.update(state="paused")
             return 0
-        Status(folder).update(state="failed", message=f"{type(error).__name__}: {error}")
-        raise
+        # Do not let the error out: Windows would show it in a box and keep this process waiting for a click.
+        import traceback
+
+        traceback.print_exc()
+        status.update(state="failed", message=f"{type(error).__name__}: {error}")
+        return 1

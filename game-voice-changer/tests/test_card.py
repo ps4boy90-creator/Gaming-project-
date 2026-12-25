@@ -3,13 +3,14 @@
 import hashlib
 import io
 import json
+import os
 import zipfile
 
 import numpy as np
 import pytest
 import torch
 
-from gvc import gpu, rvc, rvc_live, rvc_training
+from gvc import gpu, paths, rvc, rvc_live, rvc_training
 from gvc.live import Controls, Converter
 from gvc.rvc_live import Joiner, PitchHabit, StudioEngine
 from gvc.voices import VoiceError
@@ -229,3 +230,50 @@ def test_voices_are_trained_again_once_the_card_is_ready(tmp_path, monkeypatch):
     assert voice.wants_training
     (tmp_path / "training.json").write_text(json.dumps({"state": "done", "on_card": True}))
     assert not voice.wants_training
+
+
+def test_a_pack_that_does_not_load_falls_back_to_the_light_training(tmp_path):
+    """The training process must neither stop for good nor wait at an error box."""
+    import subprocess
+
+    library = tmp_path / "graphics" / "library" / "torch"
+    library.mkdir(parents=True)
+    (library / "__init__.py").write_text("raise ImportError('DLL load failed')")
+    (tmp_path / "graphics" / "ready.json").write_text(json.dumps({"version": gpu._plan()["version"]}))
+    environment = {k: v for k, v in os.environ.items() if k != "GVC_CARD"} | {"GVC_DATA": str(tmp_path)}
+    voice = tmp_path / "voice"
+    voice.mkdir()       # empty, so that the second attempt ends right after it began
+    done = subprocess.run([*paths.command(), "--train", str(voice)], env=environment, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 1
+    assert "DLL load failed" in done.stderr         # the pack was tried first
+    assert "voice.json" in done.stderr              # then the training that comes with the app
+    status = json.loads((voice / "training.json").read_text())
+    assert status["state"] == "failed" and status["card_problem"] and status["on_card"]
+
+
+def test_a_crash_on_the_card_gets_one_more_try_without_it(tmp_path, monkeypatch):
+    from gvc import ui, voices
+
+    class Crashed:
+        returncode = 0xC0000005
+
+        def __init__(self, command, env=None, **more):
+            started.append("GVC_NO_CARD" in (env or {}))
+
+        def poll(self):
+            return self.returncode
+
+    started = []
+    voice = voices.Voice("v", "V", "", np.zeros(256, np.float32), tmp_path / "sample.ogg", False)
+    # Trained before the card was set up: the next training may crash before it writes anything.
+    (tmp_path / "training.json").write_text(json.dumps({"state": "done"}))
+    monkeypatch.setattr(voices.Voice, "seconds", 60.0)
+    monkeypatch.setattr(voices, "load_all", lambda: [voice])
+    monkeypatch.setattr(gpu, "ready", lambda: True)
+    monkeypatch.setattr(ui.subprocess, "Popen", Crashed)
+    monkeypatch.setenv("GVC_DATA", str(tmp_path))
+    trainer = ui.Trainer(None)
+    for _ in range(12):
+        trainer._look()
+    assert started == [False, True]
+    assert voice.training == {"state": "failed", "on_card": True}
