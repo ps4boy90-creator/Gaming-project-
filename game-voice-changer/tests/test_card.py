@@ -83,6 +83,7 @@ def test_live_path_works_with_48_khz_voices(engine):
 
 def test_pitch_moves_to_the_target_voice(engine):
     engine._target = 210.0
+    engine.habit = PitchHabit(120.0)
     engine.process(np.ones(16000 * 2, np.float32) * 0.1)
     assert engine._net.pitch[0, -20].item() == pytest.approx(210, abs=2)
     engine.set_pitch(12)
@@ -90,14 +91,13 @@ def test_pitch_moves_to_the_target_voice(engine):
     assert engine._net.pitch[0, -20].item() == pytest.approx(420, abs=4)
 
 
-def test_pitch_habit_settles_once_and_then_barely_moves():
+def test_pitch_habit_learns_without_jumping():
     habit = PitchHabit()
-    assert habit.hear(np.zeros(50)) == 120.0            # nothing heard yet: a typical man
-    assert habit.hear(np.full(50, 95.0)) == pytest.approx(95)
-    habit.hear(np.full(200, 96.0))
-    before = habit.usual
-    assert abs(habit.hear(np.full(30, 250.0)) - before) < 3     # a shout does not change the voice
-    assert PitchHabit(101.0).hear(np.zeros(5)) == 101.0
+    assert habit.hear(np.zeros(50)) == habit.TYPICAL                # nothing heard yet
+    assert abs(habit.hear(np.full(12, 60.0)) - habit.TYPICAL) < 10  # one odd syllable changes little
+    assert habit.hear(np.full(300, 95.0)) == pytest.approx(95, abs=2)
+    assert habit.hear(np.full(60, 250.0)) == pytest.approx(95, abs=2)       # a shout does not change the voice
+    assert PitchHabit(101.0).hear(np.zeros(5)) == 101.0             # remembered from last time
 
 
 def test_voice_file_keeps_only_what_speaking_needs():

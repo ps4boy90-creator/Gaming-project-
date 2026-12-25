@@ -444,6 +444,17 @@ def better(new: dict, old: dict) -> float:
     return gain if np.mean(gains > 0) > 0.5 and gain > CLEAR_WIN else 0.0
 
 
+def better_on_card(new: dict, old: dict) -> float:
+    """The same for a graphics-card voice compared with the light one.
+
+    Clearer words count in its favour here, and it does not need a clear win: at equal likeness it is
+    the better voice, because it carries the full sound range where the light one stops at 8 kHz.
+    """
+    gain = float(np.mean(new["likeness"]) - np.mean(old["likeness"]))
+    clear = float(np.clip(new["clearness"] - old["clearness"], -0.1, 0.05))
+    return gain + clear
+
+
 def _threads() -> int:
     logical = os.cpu_count() or 4
     return max(1, logical // 2 if logical >= 8 else logical)
@@ -604,7 +615,7 @@ def train_on_card(folder: Path, status: Status, device: torch.device) -> dict:
         sound = engine.process(np.concatenate([x, np.zeros(SAMPLE_RATE, np.float32)]))[engine.lag :]
         return resample(sound, engine.rate, SAMPLE_RATE)[: len(x)]
 
-    looks = {round(steps * part) for part in (0.25, 0.4, 0.55, 0.7, 0.85, 1.0)}
+    looks = {round(steps * part) for part in ((0.25, 0.4, 0.55, 0.7, 0.85, 1.0) if device.type == "cuda" else (1.0,))}
     began, first, saved = time.time(), None, time.time()
 
     def each_step(step: int, net) -> bool:
@@ -614,7 +625,9 @@ def train_on_card(folder: Path, status: Status, device: torch.device) -> dict:
             candidate = rvc_live.voice_file(net, material.usual_pitch, sounds)
             engine.use(candidate)
             score = judge.score(speak)
-            gain = better(score, before)
+            gain = better_on_card(score, before)
+            print(f"step {step}: likeness {np.mean(score['likeness']):.3f} (light voice {np.mean(before['likeness']):.3f}), "
+                  f"clearness {score['clearness']:.3f} ({before['clearness']:.3f}), {rvc_training.fit.losses}", flush=True)
             if gain > best["gain"]:
                 best = {**score, "gain": gain, "step": step}
                 _save_atomically(result, lambda file: torch.save(candidate, file))
@@ -628,8 +641,10 @@ def train_on_card(folder: Path, status: Status, device: torch.device) -> dict:
             return True
         return False
 
-    large = device.type != "cuda" or torch.cuda.get_device_properties(device).total_memory > 10e9
-    rvc_training.fit(gpu.models(), material, steps, 8 if large else 4, folder / "studio_checkpoint.pt",
+    batch = 2
+    if device.type == "cuda":
+        batch = 8 if torch.cuda.get_device_properties(device).total_memory > 10e9 else 4
+    rvc_training.fit(gpu.models(), material, steps, batch, folder / "studio_checkpoint.pt",
                      paths.training_pause().exists, each_step)
     (folder / "studio_checkpoint.pt").unlink(missing_ok=True)
     average_of = lambda score: round(float(np.mean(score["likeness"])), 3)

@@ -144,6 +144,13 @@ def test_clearer_words_matter():
     assert training.better({"likeness": [0.65, 0.65], "clearness": 0.8}, old) == 0
 
 
+def test_card_voices_may_win_by_being_clearer():
+    light = {"likeness": [0.70, 0.70], "clearness": 0.90}
+    assert training.better_on_card({"likeness": [0.69, 0.69], "clearness": 0.94}, light) > 0
+    assert training.better_on_card({"likeness": [0.60, 0.60], "clearness": 0.99}, light) < 0
+    assert training.better_on_card({"likeness": [0.72, 0.72], "clearness": 0.85}, light) < 0
+
+
 def test_interrupted_training_continues(uploaded, monkeypatch):
     monkeypatch.setattr(training, "Judge", judge(0.7, 0.7, 0.7))
     real, steps = training.voice_loss, []

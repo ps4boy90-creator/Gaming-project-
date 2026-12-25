@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from torch.nn.utils import parametrize
 
 from . import rvc
 from .rvc_training import Listener
@@ -77,20 +78,22 @@ class Joiner:
 
 
 class PitchHabit:
-    """How high the user usually speaks, to know how far to move their voice."""
+    """How high the user usually speaks, to know how far to move their voice.
+
+    The middle of everything heard so far, starting from a guess: what was learned last time, or a
+    typical man. The guess keeps the first syllables, a poor guide, from throwing the voice off.
+    """
+
+    TYPICAL = 125.0
 
     def __init__(self, usual: float = 0.0):
-        self.usual = usual
-        self._heard: deque[float] = deque(maxlen=3000)
-        self._told = usual > 0
+        self.usual = usual or self.TYPICAL
+        self._heard: deque[float] = deque([self.usual] * (400 if usual else 80), maxlen=3000)
 
     def hear(self, pitch: np.ndarray) -> float:
         self._heard.extend(pitch[pitch > 0].tolist())
-        if len(self._heard) >= (150 if self._told else 12):
-            now = float(np.median(self._heard))
-            # Settle at once the first time, then drift slowly so the voice never jumps.
-            self.usual = now if not self._told and len(self._heard) < 100 else self.usual + (now - self.usual) * 0.05
-        return self.usual or 120.0
+        self.usual = float(np.median(self._heard))
+        return self.usual
 
 
 class StudioEngine:
@@ -129,6 +132,9 @@ class StudioEngine:
     def use(self, saved: dict) -> None:
         net = rvc.Synthesizer(training_parts=False, speakers=1)
         net.load_state_dict(saved["weights"])
+        for part in net.modules():      # work out the weights once, not for every block
+            if parametrize.is_parametrized(part):
+                parametrize.remove_parametrizations(part, "weight")
         net.to(self.device, self._type).eval()
         self._net, self._target = net, float(saved["usual_pitch"])
         self._pool = saved["sounds"].to(self.device, self._type)

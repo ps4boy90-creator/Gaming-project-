@@ -1011,7 +1011,7 @@ class Window(QWidget):
         self.engine, self._engine_key, self._in_engine = engine, key, None
         engine.set_pitch(self.settings.pitch)
         if key[0] == "studio" and self.settings.usual_pitch:
-            engine.habit.usual, engine.habit._told = self.settings.usual_pitch, True
+            engine.habit = type(engine.habit)(self.settings.usual_pitch)
         self._load_voice_into_engine(self.voice)
         if live or self._restart_after_load:
             self._restart_after_load = False
