@@ -225,12 +225,20 @@ def download_encoder(progress: Callable[[float], None] = lambda _: None) -> None
 # -- adding and removing --------------------------------------------------------------------
 
 
-def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speech: np.ndarray,
-                rate: int = SAMPLE_RATE) -> None:
+def write_sound(path: Path, sound: np.ndarray, rate: int, **kind) -> None:
+    """Save sound in small blocks. The Vorbis encoder puts each block on the stack, and on Windows a
+    few seconds at 48 kHz are enough to overflow it, which ends the program on the spot."""
     import soundfile as sf
 
+    with sf.SoundFile(path, "w", rate, 1, **kind) as file:
+        for i in range(0, len(sound), 4096):
+            file.write(sound[i : i + 4096])
+
+
+def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speech: np.ndarray,
+                rate: int = SAMPLE_RATE) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    sf.write(folder / "sample.ogg", speech[: 12 * rate], rate, format="OGG", subtype="VORBIS")
+    write_sound(folder / "sample.ogg", speech[: 12 * rate], rate, format="OGG", subtype="VORBIS")
     info = {"name": name, "note": note, "sample": "sample.ogg", "embedding": [round(float(v), 6) for v in embedding]}
     (folder / "voice.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
 
@@ -277,14 +285,12 @@ def _speech_in(sources: list[Path]) -> np.ndarray:
 
 
 def _learn(folder: Path, name: str, speech: np.ndarray) -> Voice:
-    import soundfile as sf
-
     total = len(speech) / STORED_RATE
     speech, embedding = one_person(speech, SpeakerEncoder(encoder_path()), STORED_RATE)
     others = total - len(speech) / STORED_RATE
     note = f"Left out {others:.0f} s of other voices" if others > 1 else "Your upload"
     write_voice(folder, name, note, embedding, speech, STORED_RATE)
-    sf.write(folder / "speech.flac", speech, STORED_RATE)
+    write_sound(folder / "speech.flac", speech, STORED_RATE)
     return _read(folder, False)
 
 

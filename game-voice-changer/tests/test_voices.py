@@ -124,3 +124,15 @@ def test_other_people_in_a_recording_are_left_out(male):
     kept, embedding = voices.one_person(speech, Encoder())
     assert sorted(set(kept)) == [1, 3, 4, 6]
     assert embedding[0] > 0.9 and abs(embedding[1]) < 0.1
+
+
+def test_long_sound_is_saved_in_blocks(tmp_path):
+    """In one piece this overflows the stack on Windows and kills the program."""
+    import soundfile as sf
+
+    tone = np.sin(np.arange(48000 * 12) / 40).astype(np.float32) * 0.3
+    voices.write_sound(tmp_path / "a.ogg", tone, 48000, format="OGG", subtype="VORBIS")
+    voices.write_sound(tmp_path / "a.flac", tone, 48000)
+    for name in ("a.ogg", "a.flac"):
+        back, rate = sf.read(tmp_path / name, dtype="float32")
+        assert rate == 48000 and len(back) == len(tone) and np.abs(back - tone).max() < 0.05
