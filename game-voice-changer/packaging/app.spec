@@ -12,6 +12,7 @@ a = Analysis(
         (str(root / "models"), "models"),
         (str(root / "presets"), "presets"),
         (str(root / "THIRD_PARTY.md"), "."),
+        (str(root / "gvc" / "gpu_pack.json"), "gvc"),
     ],
     hiddenimports=["comtypes.stream"],
     excludes=["tkinter", "matplotlib", "scipy", "PIL", "onnx", "pytest", "PySide6.QtNetwork"],

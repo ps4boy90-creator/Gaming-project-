@@ -30,7 +30,7 @@ import torch
 import torch.nn.functional as F
 
 from . import paths, windows
-from .dsp import rms_db
+from .dsp import resample, rms_db
 from .engine import HOP, MELS, PRESETS, SAMPLE_RATE, SpeakerEncoder, VoiceEngine
 
 HEADS, HEAD_DIM, LAYERS = 2, 64, 4
@@ -413,9 +413,13 @@ class Judge:
 
     def __call__(self, trained: Path | None) -> dict:
         self._engine.set_voice(self._voice, trained)
+        return self.score(lambda speech: convert(self._engine, speech))
+
+    def score(self, speak) -> dict:
+        """`speak` turns 16 kHz speech of somebody else into 16 kHz speech in the voice."""
         likeness, clearness, level = [], [], []
         for speech, said in zip(self._speech, self._said):
-            out = convert(self._engine, speech)
+            out = speak(speech)
             heard = self._encoder.embed(out)
             likeness.append(float(heard @ self._reference / np.linalg.norm(heard)))
             again = self._engine.content_of(_at_level(out, -23))
@@ -555,16 +559,124 @@ def train_decoder(folder: Path, decoder: str, voice: np.ndarray, material: dict,
             "blend": best["blend"], "steps": steps, "improved": best["blend"] > 0}
 
 
-def train(folder: Path) -> dict:
-    """Train both decoders on the voice in `folder`. Safe to call again after an interruption."""
+def studio_steps(seconds: float) -> int:
+    if "GVC_TRAIN_STEPS" in os.environ:     # for tests
+        return int(os.environ["GVC_TRAIN_STEPS"])
+    return int(np.clip(1200 + 6 * seconds, 1500, 4000))
+
+
+def train_on_card(folder: Path, status: Status, device: torch.device) -> dict:
+    """Train a graphics-card voice (rvc.py) and keep its best version, if it beats the light one.
+
+    Raises rvc_training.Paused when the voice changer is turned on: a game needs the card's memory,
+    so this process has to end, not just wait.
+    """
     import soundfile as sf
+
+    from . import gpu, rvc_live, rvc_training
+    from .rvc import RATE as STUDIO_RATE
+
+    info = json.loads((folder / "voice.json").read_text("utf-8"))
+    voice = np.asarray(info["embedding"], np.float32)
+    speech, rate = sf.read(folder / "speech.flac", dtype="float32")
+    speech = resample(speech, rate, STUDIO_RATE)
+    held = int(np.clip(0.12 * len(speech), 8 * STUDIO_RATE, 25 * STUDIO_RATE))
+    speech, unseen = speech[:-held], resample(speech[-held:], STUDIO_RATE, SAMPLE_RATE)
+    steps = studio_steps(len(speech) / STUDIO_RATE)
+
+    listener = rvc_training.Listener(gpu.models(), device)
+    material = rvc_training.prepare(
+        speech, listener, lambda part: status.update(stage="Listening to the recording", done=0.05 * part, on_card=False))
+    judge, engine = Judge(voice, "quality", unseen), rvc_live.StudioEngine(listener, "quality")
+    if device.type == "cpu":
+        engine.p = rvc_live.WHOLE_SECONDS
+        engine.reset()
+    sounds = rvc_live.sounds_of(material)
+    light = folder / "trained_quality.npz"
+    before = judge(light if light.exists() else None)
+    result, notes = folder / "studio.pt", folder / "studio.json"
+    best = json.loads(notes.read_text("utf-8")) if notes.exists() and result.exists() else {**before, "gain": 0.0, "step": 0}
+
+    def speak(x: np.ndarray) -> np.ndarray:
+        engine.reset()
+        engine.habit = rvc_live.PitchHabit()
+        engine.habit.hear(listener.hear(x)[1])
+        sound = engine.process(np.concatenate([x, np.zeros(SAMPLE_RATE, np.float32)]))[engine.lag :]
+        return resample(sound, engine.rate, SAMPLE_RATE)[: len(x)]
+
+    looks = {round(steps * part) for part in (0.25, 0.4, 0.55, 0.7, 0.85, 1.0)}
+    began, first, saved = time.time(), None, time.time()
+
+    def each_step(step: int, net) -> bool:
+        nonlocal best, first, saved
+        first = first or step
+        if step in looks:
+            candidate = rvc_live.voice_file(net, material.usual_pitch, sounds)
+            engine.use(candidate)
+            score = judge.score(speak)
+            gain = better(score, before)
+            if gain > best["gain"]:
+                best = {**score, "gain": gain, "step": step}
+                _save_atomically(result, lambda file: torch.save(candidate, file))
+                _save_atomically(notes, lambda file: file.write(json.dumps(best).encode()))
+                status.update(ready=["studio"])
+        if step % 10 == 0 or step == steps:
+            left = (time.time() - began) / (step - first + 1) * (steps - step)
+            status.update(stage="Learning the voice", done=0.05 + 0.95 * step / steps, total_left=round(left))
+        if time.time() - saved > 180:
+            saved = time.time()
+            return True
+        return False
+
+    large = device.type != "cuda" or torch.cuda.get_device_properties(device).total_memory > 10e9
+    rvc_training.fit(gpu.models(), material, steps, 8 if large else 4, folder / "studio_checkpoint.pt",
+                     paths.training_pause().exists, each_step)
+    (folder / "studio_checkpoint.pt").unlink(missing_ok=True)
+    average_of = lambda score: round(float(np.mean(score["likeness"])), 3)
+    return {"before": average_of(before), "after": average_of(best), "clearness_before": round(before["clearness"], 3),
+            "clearness_after": round(best["clearness"], 3), "best_step": best["step"], "steps": steps,
+            "improved": best["step"] > 0}
+
+
+def train(folder: Path) -> dict:
+    """Train on the voice in `folder`, on the graphics card if it is set up. Safe to call again."""
+    from . import gpu
 
     status = Status(folder)
     status.update()
+    card = gpu.device()
+    if card is not None:
+        from .rvc_training import Paused
+
+        print(f"PyTorch {torch.__version__} on {card}", flush=True)
+        status.update(card=(torch.cuda.get_device_name(card).replace("NVIDIA ", "").replace("GeForce ", "")
+                            if card.type == "cuda" else "graphics card"))
+
+        try:
+            result = train_on_card(folder, status, card)
+            if result["improved"]:
+                status.update(state="done", stage="Trained", done=1.0, total_left=0, on_card=True, results={"studio": result})
+                return {"studio": result}
+        except Paused:
+            raise
+        except Exception:       # out of memory, a driver problem: the light training still works
+            import traceback
+
+            traceback.print_exc()
+            status.update(card_problem=True)
+    status.update(on_card=card is not None or gpu.ready())
+    return train_light(folder, status)
+
+
+def train_light(folder: Path, status: Status) -> dict:
+    """Train both decoders of the light converter on the processor."""
+    import soundfile as sf
+
     torch.set_num_threads(_threads())
     info = json.loads((folder / "voice.json").read_text("utf-8"))
     voice = np.asarray(info["embedding"], np.float32)
-    speech = sf.read(folder / "speech.flac", dtype="float32")[0]
+    speech, rate = sf.read(folder / "speech.flac", dtype="float32")
+    speech = resample(speech, rate, SAMPLE_RATE)
     # Keep a part from the end out of training, to judge the result by.
     held = int(np.clip(0.12 * len(speech), 8 * SAMPLE_RATE, 25 * SAMPLE_RATE))
     speech, unseen = speech[:-held], speech[-held:]
@@ -609,5 +721,10 @@ def main(folder: Path, parent: int | None = None) -> int:
         train(folder)
         return 0
     except Exception as error:
+        if type(error).__name__ == "Paused":
+            status = Status(folder)
+            status.values |= json.loads((folder / "training.json").read_text("utf-8"))
+            status.update(state="paused")
+            return 0
         Status(folder).update(state="failed", message=f"{type(error).__name__}: {error}")
         raise

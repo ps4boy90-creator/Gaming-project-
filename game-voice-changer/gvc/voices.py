@@ -22,6 +22,7 @@ MIN_SECONDS = 3.0
 MAX_SECONDS = 25.0             # used for the first impression of a voice
 LEAST_TRAINING_SECONDS = 30.0   # gains grow with length: small at 30 s, clear from 60 s, best from 5 min
 TRAINING_SECONDS = 15 * 60     # used for training, at most
+STORED_RATE = 48000            # recordings are kept in full quality; graphics-card voices use all of it
 PIECE_SECONDS = 8.0            # how finely a recording is checked for other people
 SAME_PERSON = 0.5              # likeness of two pieces: one person gives 0.7 to 0.9, two people 0.1 to 0.3
 AUDIO_TYPES = ("wav", "mp3", "m4a", "aac", "ogg", "opus", "flac", "wma", "mp4", "mov", "webm", "mkv")
@@ -55,6 +56,12 @@ class Voice:
         """Everything the person said in the uploaded recordings; training learns from it."""
         return self.folder / "speech.flac"
 
+    @property
+    def studio(self) -> Path | None:
+        """The voice as trained on the graphics card, if it has been."""
+        path = self.folder / "studio.pt"
+        return path if not self.builtin and path.exists() else None
+
     def trained(self, decoder: str) -> Path | None:
         """Weights learned for this voice, for one of the two decoders ("fast" or "quality")."""
         path = self.folder / f"trained_{decoder}.npz"
@@ -80,8 +87,13 @@ class Voice:
 
     @property
     def wants_training(self) -> bool:
-        return (not self.builtin and self.training.get("state") not in ("done", "failed")
-                and self.seconds >= LEAST_TRAINING_SECONDS)
+        from . import gpu
+
+        if self.builtin or self.seconds < LEAST_TRAINING_SECONDS:
+            return False
+        status = self.training
+        # Once the graphics card is set up, voices trained without it get a second, better training.
+        return status.get("state") not in ("done", "failed") or (gpu.ready() and not status.get("on_card"))
 
 
 def _read(folder: Path, builtin: bool) -> Voice:
@@ -112,8 +124,8 @@ def user_dir() -> Path:
 # -- reading recordings ---------------------------------------------------------------------
 
 
-def read_audio(path: Path) -> np.ndarray:
-    """Any common audio or video file -> mono 16 kHz."""
+def read_audio(path: Path, wanted_rate: int = SAMPLE_RATE) -> np.ndarray:
+    """Any common audio or video file -> mono sound."""
     import av
 
     try:
@@ -133,12 +145,13 @@ def read_audio(path: Path) -> np.ndarray:
         raise VoiceError("That file could not be read as audio. Try an MP3, WAV or M4A.") from error
     if not parts:
         raise VoiceError("That file has no sound in it.")
-    return resample(np.concatenate(parts).astype(np.float32), rate, SAMPLE_RATE)
+    return resample(np.concatenate(parts).astype(np.float32), rate, wanted_rate)
 
 
-def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MIN_SECONDS) -> np.ndarray:
+def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MIN_SECONDS,
+                rate: int = SAMPLE_RATE) -> np.ndarray:
     """Keep the parts with talking (up to `limit` seconds), at a standard level."""
-    block = SAMPLE_RATE // 50
+    block = rate // 50
     count = len(audio) // block
     if count == 0:
         raise VoiceError("That recording is too short.")
@@ -150,13 +163,13 @@ def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MI
     speech = level > max(loud - 30, -60)
     # Keep 200 ms around speech so words are not chopped.
     keep = np.convolve(speech, np.ones(21), mode="same") > 0
-    seconds = speech.sum() * block / SAMPLE_RATE
+    seconds = speech.sum() * block / rate
     if seconds < least:
         raise VoiceError(
             f"Only {seconds:.1f} seconds of talking found. Use at least {MIN_SECONDS:.0f} seconds; "
             f"with {LEAST_TRAINING_SECONDS:.0f} seconds or more the app can train on the voice."
         )
-    picked = blocks[keep].reshape(-1)[: int(limit * SAMPLE_RATE)]
+    picked = blocks[keep].reshape(-1)[: int(limit * rate)]
     rms = np.sqrt(np.mean(picked.astype(np.float64) ** 2))
     return np.clip(picked * (10 ** (-23 / 20) / rms), -1, 1).astype(np.float32)
 
@@ -212,24 +225,25 @@ def download_encoder(progress: Callable[[float], None] = lambda _: None) -> None
 # -- adding and removing --------------------------------------------------------------------
 
 
-def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speech: np.ndarray) -> None:
+def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speech: np.ndarray,
+                rate: int = SAMPLE_RATE) -> None:
     import soundfile as sf
 
     folder.mkdir(parents=True, exist_ok=True)
-    sf.write(folder / "sample.ogg", speech[: 12 * SAMPLE_RATE], SAMPLE_RATE, format="OGG", subtype="VORBIS")
+    sf.write(folder / "sample.ogg", speech[: 12 * rate], rate, format="OGG", subtype="VORBIS")
     info = {"name": name, "note": note, "sample": "sample.ogg", "embedding": [round(float(v), 6) for v in embedding]}
     (folder / "voice.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
 
 
-def one_person(speech: np.ndarray, encoder: SpeakerEncoder) -> tuple[np.ndarray, np.ndarray]:
+def one_person(speech: np.ndarray, encoder: SpeakerEncoder, rate: int = SAMPLE_RATE) -> tuple[np.ndarray, np.ndarray]:
     """Keep only the person who talks most. Returns (their speech, their embedding).
 
     Recordings often contain somebody else: a friend who answers, a video's intro. Averaging two
     people gives a voice that is neither, and training on them does the same more thoroughly.
     """
-    count = max(1, len(speech) // int(PIECE_SECONDS * SAMPLE_RATE))
+    count = max(1, len(speech) // int(PIECE_SECONDS * rate))
     pieces = np.array_split(speech, count)
-    embeddings = np.stack([encoder.embed(piece) for piece in pieces])
+    embeddings = np.stack([encoder.embed(resample(piece, rate, SAMPLE_RATE)) for piece in pieces])
     unit = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
     alike = unit @ unit.T
     # The person who talks most has the most pieces that sound like each other.
@@ -240,7 +254,7 @@ def one_person(speech: np.ndarray, encoder: SpeakerEncoder) -> tuple[np.ndarray,
 
 def add_voice(sources: list[Path], name: str) -> Voice:
     """Create a voice from one or more recordings of the same person."""
-    speech = pick_speech(np.concatenate([read_audio(source) for source in sources]), TRAINING_SECONDS)
+    speech = _speech_in(sources)
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "voice"
     folder = user_dir() / f"{slug}-{uuid.uuid4().hex[:6]}"
     return _learn(folder, name, speech)
@@ -250,23 +264,27 @@ def add_recordings(voice: Voice, sources: list[Path]) -> Voice:
     """Give a voice more to learn from. It starts training afresh."""
     import soundfile as sf
 
-    speech = pick_speech(np.concatenate([read_audio(source) for source in sources]), TRAINING_SECONDS)
-    known = sf.read(voice.speech if voice.speech.exists() else voice.sample, dtype="float32")[0]
-    speech = np.concatenate([known, speech])[: int(TRAINING_SECONDS * SAMPLE_RATE)]
+    known, rate = sf.read(voice.speech if voice.speech.exists() else voice.sample, dtype="float32")
+    speech = np.concatenate([resample(known, rate, STORED_RATE), _speech_in(sources)])[: int(TRAINING_SECONDS * STORED_RATE)]
     for file in voice.folder.iterdir():
         file.unlink()
     return _learn(voice.folder, voice.name, speech)
 
 
+def _speech_in(sources: list[Path]) -> np.ndarray:
+    sound = np.concatenate([read_audio(source, STORED_RATE) for source in sources])
+    return pick_speech(sound, TRAINING_SECONDS, rate=STORED_RATE)
+
+
 def _learn(folder: Path, name: str, speech: np.ndarray) -> Voice:
     import soundfile as sf
 
-    total = len(speech) / SAMPLE_RATE
-    speech, embedding = one_person(speech, SpeakerEncoder(encoder_path()))
-    others = total - len(speech) / SAMPLE_RATE
+    total = len(speech) / STORED_RATE
+    speech, embedding = one_person(speech, SpeakerEncoder(encoder_path()), STORED_RATE)
+    others = total - len(speech) / STORED_RATE
     note = f"Left out {others:.0f} s of other voices" if others > 1 else "Your upload"
-    write_voice(folder, name, note, embedding, speech)
-    sf.write(folder / "speech.flac", speech, SAMPLE_RATE)
+    write_voice(folder, name, note, embedding, speech, STORED_RATE)
+    sf.write(folder / "speech.flac", speech, STORED_RATE)
     return _read(folder, False)
 
 

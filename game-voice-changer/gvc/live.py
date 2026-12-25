@@ -43,6 +43,10 @@ class Status:
     delay: float = 0.0              # seconds from mouth to virtual microphone
 
 
+class EngineError(RuntimeError):
+    """The converter itself failed, as opposed to a sound device."""
+
+
 class Playout:
     """Audio waiting to be played by one output device."""
 
@@ -126,7 +130,7 @@ class Converter:
         self.gate = SpeechGate(controls.threshold_db)
         self.gain = AutoGain(level_db=speech_level_db)
         self._down = StreamResampler(input_rate, SAMPLE_RATE)
-        self._skip = 0
+        self._skip = 0.0        # seconds of converted sound to leave out
         self._was_changed = controls.changed
 
     @property
@@ -142,14 +146,14 @@ class Converter:
         if switched:
             self.gate.reset()
             self.engine.reset()
-            self._skip = 0
+            self._skip = 0.0
         self.gate.threshold_db = controls.threshold_db
         speech, preroll = self.gate.process(self._down.process(mic))
         if not controls.changed:
             return limit(mic * controls.volume), self.input_rate, self.guard
         if not len(speech):
             return speech, SAMPLE_RATE, 0.0
-        self._skip += preroll
+        self._skip += preroll / SAMPLE_RATE
         started = time.perf_counter()
         out = self.engine.process(self.gain.process(speech, controls.threshold_db))
         spent = time.perf_counter() - started
@@ -158,11 +162,12 @@ class Converter:
             self.slowest = max(spent, self.slowest + (spent - self.slowest) * 0.01)
         # The first samples after a pause are the pause itself; dropping as many as the
         # pre-roll added keeps the total delay constant.
-        dropped = min(self._skip, len(out))
-        self._skip -= dropped
+        rate = self.engine.rate
+        dropped = min(round(self._skip * rate), len(out))
+        self._skip = max(0.0, self._skip - dropped / rate)
         out = out[dropped:]
-        age = self.engine.pending + len(out) / SAMPLE_RATE
-        return limit(out * controls.volume), SAMPLE_RATE, self.delay - age - spent
+        age = self.engine.pending + len(out) / rate
+        return limit(out * controls.volume), rate, self.delay - age - spent
 
 
 class LiveSession:
@@ -177,6 +182,7 @@ class LiveSession:
 
         self.status = Status()
         self.error: str | None = None
+        self.engine_failed = False
         self._controls = controls
         self._blocks: queue.SimpleQueue = queue.SimpleQueue()
         self._running = True
@@ -249,6 +255,7 @@ class LiveSession:
             while self._running:
                 self._step()
         except Exception as error:
+            self.engine_failed = isinstance(error, EngineError)
             self.error = str(error) or type(error).__name__
 
     def _step(self) -> None:
@@ -269,7 +276,10 @@ class LiveSession:
         status.input_db = max(rms_db(mic), status.input_db - 1.5)
 
         was_changed = converter._was_changed
-        audio, rate, delay = converter.feed(mic)
+        try:
+            audio, rate, delay = converter.feed(mic)
+        except Exception as error:
+            raise EngineError(str(error)) from error
         playouts = [p for p in (self._cable, self._headphones) if p is not None]
         if was_changed != controls.changed:
             for playout in playouts:

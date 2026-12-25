@@ -189,6 +189,8 @@ class StreamingVocoder:
 class VoiceEngine:
     """Streaming converter. `process(samples)` -> converted samples (possibly none yet)."""
 
+    rate = SAMPLE_RATE      # of the converted sound
+
     def __init__(self, model_dir: Path, preset: str = "balanced", threads: int = 1, seed: int = 0):
         self.preset_name = preset
         self.p = PRESETS[preset]

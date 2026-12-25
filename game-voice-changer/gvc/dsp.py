@@ -57,7 +57,10 @@ def resample(x: np.ndarray, rate_in: int, rate_out: int) -> np.ndarray:
     if rate_in == rate_out:
         return np.asarray(x, np.float32)
     r = StreamResampler(rate_in, rate_out, zeros=24)
-    return r.process(np.concatenate([x, np.zeros(2 * r._half, np.float32)]))[: round(len(x) * rate_out / rate_in)]
+    padded = np.concatenate([x, np.zeros(2 * r._half, np.float32)])
+    # Piece by piece: a long recording in one go would take gigabytes.
+    parts = [r.process(padded[i : i + rate_in]) for i in range(0, len(padded), rate_in)]
+    return np.concatenate(parts)[: round(len(x) * rate_out / rate_in)]
 
 
 class SpeechGate:

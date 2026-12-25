@@ -21,6 +21,7 @@ class Settings:
     take_over_mic: bool = True          # be the Windows default microphone while on
     hotkey: str = "Ctrl + Alt + V"
     speech_level_db: float | None = None
+    usual_pitch: float = 0.0            # Hz; how high the user speaks, learned while talking
     # Default microphones to put back, one per Windows role. Filled only while ours is the default.
     restore_mics: list[str] = field(default_factory=list)
 

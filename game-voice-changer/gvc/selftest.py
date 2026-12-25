@@ -210,6 +210,38 @@ def check_training() -> dict:
         voices.remove_voice(voice)
 
 
+def check_card(steps: str) -> dict:
+    """Set up the graphics-card pack for real and train with it. Works without a card, only slower."""
+    import os
+    import subprocess
+    import sys
+
+    from . import gpu
+
+    began = time.perf_counter()
+    gpu.install()
+    installed = time.perf_counter()
+    sample = next(v for v in voices.load_all() if v.builtin).sample
+    voice = voices.add_voice([sample] * 4, "Card test")
+    try:
+        program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
+        environment = {**os.environ, "GVC_TRAIN_STEPS": steps}
+        output = paths.data_dir() / "card-test.log"
+        with open(output, "w") as file:
+            code = subprocess.run([*program, "--train", str(voice.folder)], timeout=3000, env=environment,
+                                  stdout=file, stderr=file).returncode
+        status = voice.training
+        log_text = output.read_text("utf-8", "replace")
+        return {
+            "card": str(gpu.card()), "download_gb": round(gpu.download_bytes() / 1e9, 2),
+            "install_seconds": round(installed - began), "train_seconds": round(time.perf_counter() - installed),
+            "exit_code": code, **status, "log": log_text[-1500:],
+            "ok": code == 0 and status.get("state") == "done" and not status.get("card_problem") and "+cu" in log_text,
+        }
+    finally:
+        voices.remove_voice(voice)
+
+
 def check_hotkey() -> dict:
     hotkey = windows.Hotkey("Ctrl + Alt + V", lambda: None)
     ok = hotkey.ok
@@ -217,8 +249,15 @@ def check_hotkey() -> dict:
     return {"ok": ok}
 
 
-def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | None) -> int:
+def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | None, card: bool = False) -> int:
     windows.stay_responsive()
+    if card:
+        try:
+            result = check_card("2")
+        except Exception as error:
+            result = {"ok": False, "error": f"{type(error).__name__}: {error}"}
+        report.write_text(json.dumps(result, indent=1), "utf-8")
+        return 0 if result["ok"] else 1
     result: dict = {}
 
     def attempt(name, check, *args):

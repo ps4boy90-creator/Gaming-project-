@@ -1,0 +1,121 @@
+{
+ "version": 1,
+ "packages": [
+  {
+   "name": "torch-2.16.0+cu132-cp313-cp313-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu132/torch-2.16.0%2Bcu132-cp313-cp313-win_amd64.whl",
+   "bytes": 569706606,
+   "sha256": "f6ade28dfd5f72f0b90a718d66e0f44c275496daaacf2667b21468ec9eb871b5"
+  },
+  {
+   "name": "cuda_toolkit-13.2.2-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/3d/62/854e4a141f5e87e5425513bad2a742a6260acfe06ef148001b5362148f31/cuda_toolkit-13.2.2-py2.py3-none-any.whl",
+   "bytes": 2607,
+   "sha256": "d12edc1aad1356236a2ee10c0d794b1aff5d3e79bfeca54867c3bb8e5afd87b0"
+  },
+  {
+   "name": "nvidia_cublas-13.4.1.3-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/bc/0f/8982a363ab246d22876f3eb8baccce81f0da6304d39f86d63b67389c5457/nvidia_cublas-13.4.1.3-py3-none-win_amd64.whl",
+   "bytes": 388920654,
+   "sha256": "7e7f780caf07bde7b36b0d25bdad29e8ccbacfc4b75066907bdb601af1e6d4aa"
+  },
+  {
+   "name": "nvidia_cuda_nvrtc-13.5.79-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/9c/ee/fe8d7ad2c5b1622f468679ac61f2d45e046c93e9c53db5a22e8049ce1a02/nvidia_cuda_nvrtc-13.5.79-py3-none-win_amd64.whl",
+   "bytes": 50215425,
+   "sha256": "2c0103d6359b7e4cc772545e61cc0e0c7eb2cc5c20065bd6439293f20eea969f"
+  },
+  {
+   "name": "nvidia_cuda_runtime-13.2.86-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/1f/7f/0849696e8ea074fd6c30864a235ab232683c71cb8e6a88186d48fc62120f/nvidia_cuda_runtime-13.2.86-py3-none-win_amd64.whl",
+   "bytes": 3154679,
+   "sha256": "b26f5dd86e67f0eb404ae679185e1c49fe546fa9a47b32dee31312f65ccfe764"
+  },
+  {
+   "name": "nvidia_cufft-12.2.0.57-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/b2/48/4a943a66093ec0e9e077bf584462d35d9feed297a76078a78582841985f2/nvidia_cufft-12.2.0.57-py3-none-win_amd64.whl",
+   "bytes": 217463602,
+   "sha256": "89b78b2b60d6ca1fb7dab7d1a4af135d69d586d18a216ca84e51db5901cd41d0"
+  },
+  {
+   "name": "nvidia_nvjitlink-13.5.79-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/8c/e0/386cbba6ed9cf24475c44c4e85275c5e3c07fdc7a398c5dc6468cacadb39/nvidia_nvjitlink-13.5.79-py3-none-win_amd64.whl",
+   "bytes": 42267627,
+   "sha256": "999db16f69b485ca0ce1c81fbdd28a308137662d8f6585790ab75b49510c83b8"
+  },
+  {
+   "name": "nvidia_cuda_cupti-13.2.86-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/fd/7a/7dadeb6faa141c07e608d9ed1dcb355c97b11b42f61106e41937e10da643/nvidia_cuda_cupti-13.2.86-py3-none-win_amd64.whl",
+   "bytes": 8175943,
+   "sha256": "10837e2910753a7726c0243aa113e2bd65c0edee6f6f3e097db1757a8eac2c9e"
+  },
+  {
+   "name": "nvidia_curand-10.4.2.66-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/14/e4/523ea56942c34395f2bafea23c734785d7f7f52680e4fe6b0103404f09a5/nvidia_curand-10.4.2.66-py3-none-win_amd64.whl",
+   "bytes": 55524944,
+   "sha256": "d74b0afb1da0d78c777b11141d2d539dc224126eb6f5b2fe9c1746aa45630460"
+  },
+  {
+   "name": "nvidia_cusolver-12.2.0.11-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/02/12/c5c52523ec7970b193837b79f4b892122c24dc5ee5a6b1fae26dae1a31ca/nvidia_cusolver-12.2.0.11-py3-none-win_amd64.whl",
+   "bytes": 217690140,
+   "sha256": "364511c9974ef1fcde2ca197caebfe0994ece2cb33bc27117eeb88b8cee5c46d"
+  },
+  {
+   "name": "nvidia_cusparse-12.9.8.2-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/77/b4/5dc0604a53ada85b238f7dc68f0a7157d4d409c40659809245df7689b065/nvidia_cusparse-12.9.8.2-py3-none-win_amd64.whl",
+   "bytes": 126743421,
+   "sha256": "aadc278564bdf0b1fec3fac1edc348eb536135f4644190e4bb29a91f8010ab0a"
+  },
+  {
+   "name": "nvidia_nvtx-13.2.86-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/df/b3/00239b7a93d2f44dabce1c2b5579d275e83678d6699727ec43de427523ac/nvidia_nvtx-13.2.86-py3-none-win_amd64.whl",
+   "bytes": 142533,
+   "sha256": "7f3f430a87bb1e2db3371832d21a5c1efcf77bef7cacfd772fd71649e121cd58"
+  },
+  {
+   "name": "cuda_pathfinder-1.10.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/57/a1/f429c98a636585afdbfdbcc54b60572b5f355326e2e4d4137640d4fa8bb3/cuda_pathfinder-1.10.2-py3-none-any.whl",
+   "bytes": 65121,
+   "sha256": "8852df4715c81592b3eda8aa51dc5c1303116507eda5f4e0250305628ae8c8af"
+  },
+  {
+   "name": "nvidia_cudnn_cu13-9.28.1.4-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/48/9c/26e6bdd31c97c389aa565b49c916be0dec17dd61dad6cd33fee286d1b946/nvidia_cudnn_cu13-9.28.1.4-py3-none-win_amd64.whl",
+   "bytes": 407065099,
+   "sha256": "73d874c6bd8a1c75ca040228f77c4e163efe9bab3b65bd85914e2b7334ac68ee"
+  },
+  {
+   "name": "nvidia_cusparselt_cu13-0.8.1.post1-py3-none-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/b9/bd/c0841080fff5a356a16b553c3c2db2db50e69573add84ddf2f6bfccc1536/nvidia_cusparselt_cu13-0.8.1.post1-py3-none-win_amd64.whl",
+   "bytes": 156885164,
+   "sha256": "5b226f9048b1c3c0c91f11fb7733721b611ff5c4d77b7ee6c578ec12a238cfd9"
+  }
+ ],
+ "models": [
+  {
+   "name": "content.bin",
+   "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/e6d0c1a17da07c33557852f9dfa2bd44cc75737d/hubert_base/pytorch_model.bin",
+   "bytes": 189206711,
+   "sha256": "cc8c20f4b90a520757260197a3ff2505705a7adbd20ad9eeaa4e1a9b38442ef5"
+  },
+  {
+   "name": "pitch.pt",
+   "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/e6d0c1a17da07c33557852f9dfa2bd44cc75737d/rmvpe.pt",
+   "bytes": 181184272,
+   "sha256": "6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193"
+  },
+  {
+   "name": "voice_base.pth",
+   "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/e6d0c1a17da07c33557852f9dfa2bd44cc75737d/pretrained_v2/f0G48k.pth",
+   "bytes": 75465569,
+   "sha256": "b5d51f589cc3632d4eae36a315b4179397695042edc01d15312e1bddc2b764a4"
+  },
+  {
+   "name": "judge_base.pth",
+   "url": "https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/e6d0c1a17da07c33557852f9dfa2bd44cc75737d/pretrained_v2/f0D48k.pth",
+   "bytes": 142875703,
+   "sha256": "2269b73c7a4cf34da09aea99274dabf99b2ddb8a42cbfb065fb3c0aa9a2fc748"
+  }
+ ]
+}

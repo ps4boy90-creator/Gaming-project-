@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QToolButton, QVBoxLayout, QWidget,
 )
 
-from . import devices, paths, voices, windows
+from . import devices, gpu, paths, voices, windows
 from .engine import VoiceEngine
 from .live import Controls, LiveSession
 from .settings import Settings
@@ -122,13 +122,16 @@ class Trainer(QObject):
 
     def _look(self) -> None:
         if self._process is None:
+            if paths.training_pause().exists():
+                return
             self.voice = next((v for v in voices.load_all() if v.wants_training and v.id != self.skip), None)
             if self.voice:
                 self._start()
             return
         status = self.voice.training
         if self._process.poll() is not None:
-            if status.get("state") not in ("done", "failed"):
+            # Training on the graphics card ends itself to make room for a game; it starts again later.
+            if status.get("state") not in ("done", "failed", "paused"):
                 log.error("training of %s ended early (%s)", self.voice.id, self._process.returncode)
                 self._mark_failed()
             self._process = None
@@ -170,13 +173,15 @@ def training_text(voice: voices.Voice) -> tuple[str, float | None]:
             return "Training continues when you turn off", done
         if not state:
             return "Waiting to train", 0.0
-        left = status.get("total_left")
-        return (f"Training, {done:.0%}" + (f", {max(1, round(left / 60))} min left" if left else "")), done
+        left, where = status.get("total_left"), f" on your {status['card']}" if status.get("card") else ""
+        return (f"Training{where}, {done:.0%}" + (f", {max(1, round(left / 60))} min left" if left else "")), done
     missing = voices.LEAST_TRAINING_SECONDS - voice.seconds
     if not voice.builtin and missing > 0:
         return f"Add {int(missing // 60)}:{int(missing % 60):02d} more talking to train", None
     if state == "failed":
         return "Training failed. Works, but less alike", None
+    if voice.studio and status.get("card"):
+        return f"Trained on your {status['card']}", None
     if state == "done":
         improved = any(r.get("improved") for r in status.get("results", {}).values())
         return ("Trained voice" if improved else "Trained, kept first version"), None
@@ -494,7 +499,10 @@ class Window(QWidget):
         super().__init__()
         self.settings = settings
         self.controls = Controls()
-        self.engine: VoiceEngine | None = None
+        self.engine = None              # the converter in use: a VoiceEngine or an rvc_live.StudioEngine
+        self._engine_key: tuple[str, str] | None = None
+        self._engines: dict[str, tuple[str, object]] = {}       # kind -> (preset, engine)
+        self._card_trouble = False      # the graphics card let us down; stay with the light converter
         self.session: LiveSession | None = None
         self.hotkey: windows.Hotkey | None = None
         self.trainer = Trainer(self)
@@ -502,7 +510,7 @@ class Window(QWidget):
         self.voices: list[voices.Voice] = []
         self.rows: list[VoiceRow] = []
         self.playing: VoiceRow | None = None
-        self._loading = ""
+        self._loading: tuple[str, str] | None = None
         self.is_default = False         # is our microphone the Windows default right now?
         self.setObjectName("root")
         self.setAttribute(Qt.WA_StyledBackground)
@@ -532,6 +540,8 @@ class Window(QWidget):
         right.setSpacing(14)
         self.notice = self._build_notice()
         right.addWidget(self.notice)
+        self.card_notice = self._build_card_notice()
+        right.addWidget(self.card_notice)
         right.addWidget(self._build_main())
         right.addWidget(self._build_options(), 1)
         outer.addLayout(right, 1)
@@ -584,6 +594,79 @@ class Window(QWidget):
         row.addStretch()
         box.addLayout(row)
         return panel
+
+    def _build_card_notice(self) -> QWidget:
+        """Offers the one-time setup for the graphics card. Shown once a suitable card is found."""
+        panel = QFrame(objectName="notice")
+        box = QVBoxLayout(panel)
+        box.setContentsMargins(18, 14, 18, 14)
+        self.card_title = QLabel()
+        self.card_title.setStyleSheet("font-weight: 600;")
+        self.card_text = QLabel()
+        self.card_text.setWordWrap(True)
+        self.card_bar = QProgressBar()
+        self.card_bar.setTextVisible(False)
+        self.card_bar.setRange(0, 1000)
+        self.card_bar.hide()
+        row = QHBoxLayout()
+        self.card_go = QPushButton("Set it up", objectName="primary")
+        self.card_go.clicked.connect(self._set_up_card)
+        self.card_later = QPushButton("Not now")
+        self.card_later.clicked.connect(panel.hide)
+        row.addWidget(self.card_go)
+        row.addWidget(self.card_later)
+        row.addStretch()
+        for item in (self.card_title, self.card_text, self.card_bar):
+            box.addWidget(item)
+        box.addLayout(row)
+        panel.hide()
+        if not gpu.ready():
+            self.card_task = Background(self, gpu.card)
+            self.card_task.done.connect(self._offer_card)
+            self.card_task.start()
+        return panel
+
+    def _offer_card(self, card) -> None:
+        if card is None:
+            return
+        self.card_title.setText(f"Your {card.name} can make uploaded voices much closer")
+        size = gpu.download_bytes() / 1e9
+        self.card_text.setText(card.problem or (
+            f"One-time setup: a {size:.1f} GB download from PyTorch, NVIDIA and Hugging Face. "
+            "After that, the app trains every uploaded voice on your graphics card by itself."))
+        self.card_go.setVisible(not card.problem)
+        self.card_notice.show()
+
+    def _set_up_card(self) -> None:
+        self.card_go.setEnabled(False)
+        self.card_later.hide()
+        self.card_bar.show()
+        task = self.card_task = Background(self, lambda: gpu.install(self.card_task.progress.emit))
+
+        def progress(part: float) -> None:
+            self.card_bar.setValue(int(part * 1000))
+            size = gpu.download_bytes() / 1e9
+            self.card_text.setText(f"Downloading: {part / 0.9 * size:.1f} of {size:.1f} GB. You can keep using the app."
+                                   if part < 0.9 else "Unpacking…")
+
+        def failed(message: str) -> None:
+            self.card_go.setEnabled(True)
+            self.card_go.setText("Try again")
+            self.card_bar.hide()
+            self.card_text.setText(message)
+
+        def done(_) -> None:
+            self.card_bar.hide()
+            self.card_go.hide()
+            self.card_title.setText("Your graphics card is ready")
+            self.card_text.setText("Voices you upload are now trained on it. Voices you already have get trained again, one by one.")
+            self.card_later.setText("OK")
+            self.card_later.show()
+
+        task.progress.connect(progress)
+        task.failed.connect(failed)
+        task.done.connect(done)
+        task.start()
 
     def _build_main(self) -> QWidget:
         panel = QFrame(objectName="panel")
@@ -732,11 +815,18 @@ class Window(QWidget):
         self.settings.voice = voice.id
         for row in self.rows:
             row.set_chosen(row.voice.id == voice.id)
-        if self.engine:
-            self._load_voice_into_engine(voice)
+        if self.engine and (self._engine_key == self._wanted_engine() or self._engine_key[0] == "light"):
+            self._load_voice_into_engine(voice)     # the light converter bridges the time until the other is loaded
+        self._load_engine()
         self._show_state()
 
     def _load_voice_into_engine(self, voice: voices.Voice) -> None:
+        if self._engine_key[0] == "studio":
+            stamp = (id(self.engine), voice.id, voice.studio.stat().st_mtime)
+            if stamp != self._in_engine:
+                self.engine.set_voice(voice.studio)
+                self._in_engine = stamp
+            return
         trained = voice.trained(self.engine.p.decoder)
         stamp = (id(self.engine), voice.id, trained.stat().st_mtime if trained else None)
         if stamp == self._in_engine:
@@ -757,7 +847,7 @@ class Window(QWidget):
     def _training_moved(self, voice_id: str) -> None:
         self._show_training()
         if self.engine and self.voice and self.voice.id == voice_id:
-            self._load_voice_into_engine(self.voice)        # switches by itself once training is done
+            self._choose_voice(self.voice)      # switches by itself once training is done
 
     def _play_sample(self, voice: voices.Voice) -> None:
         import sounddevice as sd
@@ -868,36 +958,81 @@ class Window(QWidget):
 
     # -- engine and session --------------------------------------------------------------
 
+    def _wanted_engine(self) -> tuple[str, str]:
+        voice = self.voice
+        studio = voice is not None and voice.studio is not None and gpu.ready() and not self._card_trouble
+        return "studio" if studio else "light", self.settings.preset
+
     def _load_engine(self) -> None:
-        preset = self.settings.preset
-        self.engine, self._loading = None, preset
+        """Get the converter that the chosen voice and speed need. The current one keeps running until then."""
+        key = kind, preset = self._wanted_engine()
+        if key in (self._engine_key, self._loading):
+            return
+        if self._engines.get(kind, ("",))[0] == preset:
+            self._use_engine(key, self._engines[kind][1])
+            return
+        self._loading = key
         self._show_state()
+        voice = self.voice
 
         def work():
-            engine = VoiceEngine(paths.models_dir(), preset)
+            if kind == "light":
+                engine = VoiceEngine(paths.models_dir(), preset)
+            else:
+                card = gpu.device()
+                if card is None:
+                    raise RuntimeError("PyTorch cannot use the graphics card")
+                from .rvc_live import StudioEngine
+                from .rvc_training import Listener
+
+                old = self._engines.get("studio")
+                engine = StudioEngine(old[1]._listener if old else Listener(gpu.models(), card), preset)
+                engine.set_voice(voice.studio)
             engine.warm_up()
-            return engine
+            return key, engine
 
-        self.engine_task = Background(self, work)
-        self.engine_task.done.connect(self._engine_ready)
-        self.engine_task.failed.connect(self._engine_failed)
-        self.engine_task.start()
+        task = self.engine_task = Background(self, work)
+        task.done.connect(lambda result: self._engine_ready(*result))
+        task.failed.connect(lambda message: self._engine_failed(kind, message))
+        task.start()
 
-    def _engine_ready(self, engine: VoiceEngine) -> None:
-        if engine.preset_name != self.settings.preset:
-            return      # the mode was changed again while this one was loading
-        self.engine, self._loading = engine, ""
+    def _engine_ready(self, key: tuple[str, str], engine) -> None:
+        self._loading = None
+        self._engines[key[0]] = key[1], engine
+        if key == self._wanted_engine():
+            self._use_engine(key, engine)
+        else:
+            self._load_engine()     # voice or speed was changed again while this one was loading
+
+    def _use_engine(self, key: tuple[str, str], engine) -> None:
+        live = self.session is not None
+        if live:
+            self._turn_off()
+        self.engine, self._engine_key, self._in_engine = engine, key, None
         engine.set_pitch(self.settings.pitch)
-        self._choose_voice(self.voice)
-        if self._restart_after_load:
+        if key[0] == "studio" and self.settings.usual_pitch:
+            engine.habit.usual, engine.habit._told = self.settings.usual_pitch, True
+        self._load_voice_into_engine(self.voice)
+        if live or self._restart_after_load:
             self._restart_after_load = False
             self._turn_on()
+        self._show_state()
 
     _restart_after_load = False
 
-    def _engine_failed(self, message: str) -> None:
-        self._loading = ""
-        self._warn(f"The voice model could not be loaded. Reinstalling the app usually fixes this.\n\n{message}")
+    def _engine_failed(self, kind: str, message: str) -> None:
+        self._loading = None
+        if kind == "studio":
+            self._leave_card(message)
+        else:
+            self._warn(f"The voice model could not be loaded. Reinstalling the app usually fixes this.\n\n{message}")
+
+    def _leave_card(self, message: str) -> None:
+        log.error("graphics-card voice stopped: %s", message)
+        self._card_trouble = True
+        self._warn("The graphics card could not run this voice, so the app switched to the lighter version. "
+                   f"Closing programs that use the card and restarting the app usually brings it back.\n\n{message}")
+        self._load_engine()
 
     def _toggle_power(self) -> None:
         if self.session:
@@ -939,6 +1074,8 @@ class Window(QWidget):
         if self.session:
             self.session.stop()
             self.settings.speech_level_db = self.session.speech_level_db
+            if self._engine_key[0] == "studio":
+                self.settings.usual_pitch = round(float(self.engine.habit.usual), 1)
             self.session = None
         self._give_back()
         self.settings.save()
@@ -995,11 +1132,8 @@ class Window(QWidget):
         self._show_state()
 
     def _mode_chosen(self) -> None:
-        if self.mode.currentData() != self.settings.preset:
-            self.settings.preset = self.mode.currentData()
-            self._restart_after_load = self._restart_after_load or self.session is not None
-            self._turn_off()
-            self._load_engine()
+        self.settings.preset = self.mode.currentData()
+        self._load_engine()
 
     def _sliders_moved(self) -> None:
         self.settings.pitch = self.pitch.value()
@@ -1053,7 +1187,7 @@ class Window(QWidget):
         self.power.setStyleSheet("" if on or self.engine is None else
                                  f"background: {ACCENT}; color: {ACCENT_TEXT}; border-color: {ACCENT};")
         name = self.voice.name if self.voice else "no voice"
-        if self._loading and not on:
+        if self.engine is None:
             self.state.setText("Loading…")
             self.detail.setText("Getting the voice model ready.")
         elif not on:
@@ -1087,10 +1221,14 @@ class Window(QWidget):
             self.meter_out.show_level(-80)
             return
         if self.session.error:
-            message = self.session.error
+            message, engine_failed = self.session.error, self.session.engine_failed
             log.error("session stopped: %s", message)
             self._turn_off()
-            self._warn(message)
+            if engine_failed and self._engine_key[0] == "studio":
+                self._restart_after_load = True     # keep talking with the lighter version
+                self._leave_card(message)
+            else:
+                self._warn(message)
             return
         status = self.session.status
         self.meter_in.show_level(status.input_db, self.settings.threshold_db)
