@@ -217,6 +217,8 @@ def check_card(steps: str) -> dict:
 
     began = time.perf_counter()
     gpu.install()
+    if not voices.encoder_ready():
+        voices.download_encoder()
     installed = time.perf_counter()
     sample = next(v for v in voices.load_all() if v.builtin).sample
     voice = voices.add_voice([sample] * 4, "Card test")
