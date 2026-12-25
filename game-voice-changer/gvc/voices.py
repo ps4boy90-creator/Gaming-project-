@@ -19,9 +19,11 @@ from .dsp import resample
 from .engine import SAMPLE_RATE, SpeakerEncoder
 
 MIN_SECONDS = 3.0
-GOOD_SECONDS = 8.0
 MAX_SECONDS = 25.0             # used for the first impression of a voice
+LEAST_TRAINING_SECONDS = 120.0  # with less, training does not get closer than the first impression
 TRAINING_SECONDS = 15 * 60     # used for training, at most
+PIECE_SECONDS = 8.0            # how finely a recording is checked for other people
+SAME_PERSON = 0.5              # likeness of two pieces: one person gives 0.7 to 0.9, two people 0.1 to 0.3
 AUDIO_TYPES = ("wav", "mp3", "m4a", "aac", "ogg", "opus", "flac", "wma", "mp4", "mov", "webm", "mkv")
 
 ENCODER_URL = (
@@ -67,8 +69,19 @@ class Voice:
             return {}
 
     @property
+    def seconds(self) -> float:
+        """How much talking of this person the app has."""
+        import soundfile as sf
+
+        try:
+            return sf.info(str(self.speech)).duration
+        except (OSError, RuntimeError):
+            return 0.0
+
+    @property
     def wants_training(self) -> bool:
-        return not self.builtin and self.speech.exists() and self.training.get("state") not in ("done", "failed")
+        return (not self.builtin and self.training.get("state") not in ("done", "failed")
+                and self.seconds >= LEAST_TRAINING_SECONDS)
 
 
 def _read(folder: Path, builtin: bool) -> Voice:
@@ -141,7 +154,7 @@ def pick_speech(audio: np.ndarray, limit: float = MAX_SECONDS, least: float = MI
     if seconds < least:
         raise VoiceError(
             f"Only {seconds:.1f} seconds of talking found. Use at least {MIN_SECONDS:.0f} seconds; "
-            f"{GOOD_SECONDS:.0f} to {MAX_SECONDS:.0f} is best."
+            f"with {LEAST_TRAINING_SECONDS / 60:.0f} minutes the app can train on the voice."
         )
     picked = blocks[keep].reshape(-1)[: int(limit * SAMPLE_RATE)]
     rms = np.sqrt(np.mean(picked.astype(np.float64) ** 2))
@@ -208,25 +221,50 @@ def write_voice(folder: Path, name: str, note: str, embedding: np.ndarray, speec
     (folder / "voice.json").write_text(json.dumps(info, ensure_ascii=False), "utf-8")
 
 
-def embed_all(speech: np.ndarray, encoder: SpeakerEncoder) -> np.ndarray:
-    """One embedding for a long recording: the average over up to five stretches of it."""
-    size = int(MAX_SECONDS * SAMPLE_RATE)
-    if len(speech) <= size:
-        return encoder.embed(speech)
-    starts = np.linspace(0, len(speech) - size, min(5, -(-len(speech) // size))).astype(int)
-    return np.mean([encoder.embed(speech[i : i + size]) for i in starts], axis=0)
+def one_person(speech: np.ndarray, encoder: SpeakerEncoder) -> tuple[np.ndarray, np.ndarray]:
+    """Keep only the person who talks most. Returns (their speech, their embedding).
+
+    Recordings often contain somebody else: a friend who answers, a video's intro. Averaging two
+    people gives a voice that is neither, and training on them does the same more thoroughly.
+    """
+    count = max(1, len(speech) // int(PIECE_SECONDS * SAMPLE_RATE))
+    pieces = np.array_split(speech, count)
+    embeddings = np.stack([encoder.embed(piece) for piece in pieces])
+    unit = embeddings / np.linalg.norm(embeddings, axis=1, keepdims=True)
+    alike = unit @ unit.T
+    # The person who talks most has the most pieces that sound like each other.
+    center = int(np.argmax((alike > SAME_PERSON).sum(axis=1) + alike.mean(axis=1)))
+    same = alike[center] > SAME_PERSON
+    return np.concatenate([p for p, keep in zip(pieces, same) if keep]), embeddings[same].mean(axis=0)
 
 
 def add_voice(sources: list[Path], name: str) -> Voice:
     """Create a voice from one or more recordings of the same person."""
-    import soundfile as sf
-
-    recordings = [read_audio(source) for source in sources]
-    speech = pick_speech(np.concatenate(recordings), TRAINING_SECONDS)
-    embedding = embed_all(speech, SpeakerEncoder(encoder_path()))
+    speech = pick_speech(np.concatenate([read_audio(source) for source in sources]), TRAINING_SECONDS)
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "voice"
     folder = user_dir() / f"{slug}-{uuid.uuid4().hex[:6]}"
-    note = "Your upload" if len(speech) >= GOOD_SECONDS * SAMPLE_RATE else "Your upload. A longer sample would match better"
+    return _learn(folder, name, speech)
+
+
+def add_recordings(voice: Voice, sources: list[Path]) -> Voice:
+    """Give a voice more to learn from. It starts training afresh."""
+    import soundfile as sf
+
+    speech = pick_speech(np.concatenate([read_audio(source) for source in sources]), TRAINING_SECONDS)
+    known = sf.read(voice.speech if voice.speech.exists() else voice.sample, dtype="float32")[0]
+    speech = np.concatenate([known, speech])[: int(TRAINING_SECONDS * SAMPLE_RATE)]
+    for file in voice.folder.iterdir():
+        file.unlink()
+    return _learn(voice.folder, voice.name, speech)
+
+
+def _learn(folder: Path, name: str, speech: np.ndarray) -> Voice:
+    import soundfile as sf
+
+    total = len(speech) / SAMPLE_RATE
+    speech, embedding = one_person(speech, SpeakerEncoder(encoder_path()))
+    others = total - len(speech) / SAMPLE_RATE
+    note = f"Left out {others:.0f} s of other voices" if others > 1 else "Your upload"
     write_voice(folder, name, note, embedding, speech)
     sf.write(folder / "speech.flac", speech, SAMPLE_RATE)
     return _read(folder, False)

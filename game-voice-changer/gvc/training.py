@@ -192,7 +192,6 @@ def live_weights(model: Decoder, voice: np.ndarray) -> dict[str, np.ndarray]:
 
 GUIDANCE = 2.0          # as in MeanVC2's own training
 JUMP_SHARE = 0.4        # part of each batch spent on the two jumps used live
-KEEP_SHARE = 0.375      # part of each batch that practises everyday sentences, see `voice_loss`
 
 
 def _small_steps(model: Decoder, x, content, voice, start, end, count: int = 3):
@@ -253,6 +252,7 @@ def voice_loss(model: Decoder, steady: Decoder, original: Decoder, mel, content,
 
 LENGTH, BATCH = 96, 16          # about one second per example, 16 examples per step
 RATE = 2e-4
+BLENDS = (0.25, 0.5, 0.75, 1.0)
 DECODERS = ("quality", "fast")  # "quality" first: it serves two of the three speed modes
 
 
@@ -390,38 +390,54 @@ def practice_material(speech: np.ndarray, sets: int, workers: Workers, status: S
 
 
 class Judge:
-    """Scores a decoder the way it will be used: other people's speech in, this voice out."""
+    """Scores a decoder the way it will be used: several other people's speech in, this voice out.
 
-    def __init__(self, voice: np.ndarray, decoder: str):
+    The voice is compared with `unseen`, recordings of the person that training never gets. Judged
+    by the recordings it practised on, or with a single speaker, training looks good even when it
+    does nothing.
+    """
+
+    def __init__(self, voice: np.ndarray, decoder: str, unseen: np.ndarray):
         import soundfile as sf
 
         from . import voices
 
-        self._voice = voice / np.linalg.norm(voice)
         self._encoder = SpeakerEncoder(voices.encoder_path(), threads=_threads())
         self._engine = VoiceEngine(paths.models_dir(), decoder, threads=2)
-        self._embedding = voice
-        self._speech = _at_level(sf.read(paths.presets_dir() / "test-speech.ogg", dtype="float32")[0], -23)
-        self._said = self._engine.content_of(self._speech)
+        self._voice = voice
+        reference = self._encoder.embed(unseen)
+        self._reference = reference / np.linalg.norm(reference)
+        files = sorted(paths.presets_dir().glob("checker*.ogg"))
+        self._speech = [_at_level(sf.read(file, dtype="float32")[0], -23) for file in files]
+        self._said = [self._engine.content_of(x) for x in self._speech]
 
-    def __call__(self, trained: Path | None) -> dict[str, float]:
-        self._engine.set_voice(self._embedding, trained)
-        out = convert(self._engine, self._speech)
-        heard = self._encoder.embed(out)
-        said_now = self._engine.content_of(_at_level(out, -23))
-        n = min(len(self._said), len(said_now))
-        a, b = self._said[:n] - self._said.mean(0), said_now[:n] - said_now.mean(0)
-        clear = np.sum(a * b, axis=1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) + 1e-6)
-        return {
-            "likeness": float(heard @ self._voice / np.linalg.norm(heard)),
-            "clearness": float(clear.mean()),
-            "level_db": rms_db(out),
-        }
+    def __call__(self, trained: Path | None) -> dict:
+        self._engine.set_voice(self._voice, trained)
+        likeness, clearness, level = [], [], []
+        for speech, said in zip(self._speech, self._said):
+            out = convert(self._engine, speech)
+            heard = self._encoder.embed(out)
+            likeness.append(float(heard @ self._reference / np.linalg.norm(heard)))
+            again = self._engine.content_of(_at_level(out, -23))
+            n = min(len(said), len(again))
+            a, b = said[:n] - said.mean(0), again[:n] - again.mean(0)
+            clearness.append(float(np.mean(
+                np.sum(a * b, axis=1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) + 1e-6))))
+            level.append(rms_db(out))
+        return {"likeness": likeness, "clearness": float(np.mean(clearness)), "level_db": float(np.mean(level))}
+
+
+CLEAR_WIN = 0.012       # smaller gains than this are within the error of measurement
 
 
 def better(new: dict, old: dict) -> float:
-    """Gain in likeness, minus a price for words getting harder to understand."""
-    return (new["likeness"] - old["likeness"]) - 2 * max(0.0, old["clearness"] - new["clearness"] - 0.02)
+    """Average gain in likeness, minus a price for words getting harder to understand.
+
+    Zero unless the voice got closer for most of the speakers.
+    """
+    gains = np.array(new["likeness"]) - np.array(old["likeness"])
+    gain = float(gains.mean()) - 2 * max(0.0, old["clearness"] - new["clearness"] - 0.02)
+    return gain if np.mean(gains > 0) > 0.5 and gain > CLEAR_WIN else 0.0
 
 
 def _threads() -> int:
@@ -436,15 +452,24 @@ def _save_atomically(path: Path, write) -> None:
     temporary.replace(path)
 
 
+def everyday_count(seconds: float) -> int:
+    """How many of a batch's examples are everyday sentences (see `voice_loss`).
+
+    With 25 seconds of speech they decide whether training helps or harms. With minutes of it the
+    recordings cover most sounds themselves, and too many everyday sentences hold the voice back.
+    """
+    return int(np.clip(round(6 * (45 / max(seconds, 1)) ** 0.75), 1, 6))
+
+
 def step_count(seconds: float) -> int:
-    """More speech is worth more practice; with little speech, long training only memorises it."""
+    """More speech is worth more practice. Beyond this, longer training did not get closer."""
     if "GVC_TRAIN_STEPS" in os.environ:     # for tests
         return int(os.environ["GVC_TRAIN_STEPS"])
-    return int(np.clip(300 + 2.5 * seconds, 350, 1200))
+    return int(np.clip(350 + seconds, 350, 600))
 
 
 def train_decoder(folder: Path, decoder: str, voice: np.ndarray, material: dict, judge: Judge, status: Status,
-                  steps: int, share: tuple[float, float], rounds_after: int) -> dict:
+                  steps: int, keep: int, share: tuple[float, float], rounds_after: int) -> dict:
     """Train one decoder and keep its best version, if any beats the untrained one."""
     result, checkpoint = folder / f"trained_{decoder}.npz", folder / "checkpoint.pt"
     with np.load(base_weights_path(decoder)) as file:
@@ -457,9 +482,8 @@ def train_decoder(folder: Path, decoder: str, voice: np.ndarray, material: dict,
     model, steady, original = Decoder(weights, chunk), Decoder(average, chunk), Decoder(start, chunk)
     optimizer = torch.optim.AdamW(learned, lr=RATE, weight_decay=0.01, betas=(0.9, 0.99))
     mel, contents = material["mel"], [material[name] for name in material if name.startswith("set")]
-    keep = int(BATCH * KEEP_SHARE)
     before = judge(None)
-    best, first = {**before, "gain": 0.0, "step": 0}, 1
+    first = 1
     if checkpoint.exists():
         saved = torch.load(checkpoint, weights_only=True)
         if saved["decoder"] == decoder and saved["steps"] == steps:
@@ -468,15 +492,14 @@ def train_decoder(folder: Path, decoder: str, voice: np.ndarray, material: dict,
                     weights[name].copy_(saved["weights"][name])
                     average[name].copy_(saved["average"][name])
             optimizer.load_state_dict(saved["optimizer"])
-            best, first = saved["best"], saved["step"] + 1
+            first = saved["step"] + 1
 
     def save(step: int) -> None:
-        state = {"decoder": decoder, "steps": steps, "step": step, "best": best, "optimizer": optimizer.state_dict(),
+        state = {"decoder": decoder, "steps": steps, "step": step, "optimizer": optimizer.state_dict(),
                  "weights": {n: weights[n].detach() for n in names}, "average": {n: average[n] for n in names}}
         _save_atomically(checkpoint, lambda file: torch.save(state, file))
 
     who = torch.from_numpy(np.asarray(voice, np.float32)).expand(BATCH, -1)
-    looks = {round(steps * part) for part in (0.45, 0.65, 0.85, 1.0)}
     rng = np.random.default_rng(first)
     torch.manual_seed(first)
     began, waited, saved_at = time.time(), 0.0, time.time()
@@ -500,28 +523,36 @@ def train_decoder(folder: Path, decoder: str, voice: np.ndarray, material: dict,
         with torch.no_grad():
             for name, value in zip(names, learned):
                 average[name].lerp_(value, min(0.02, step**-0.7))
-        if step in looks:
-            candidate = folder / f"candidate_{decoder}.npz"
-            arrays = live_weights(steady, voice)
-            _save_atomically(candidate, lambda file: np.savez(file, **arrays))
-            score = judge(candidate)
-            gain = better(score, before)
-            if gain > best["gain"] + 0.003:
-                best = {**score, "gain": gain, "step": step}
-                candidate.replace(result)
-            candidate.unlink(missing_ok=True)
         if time.time() - saved_at > 120 or paused:
             save(step)
             saved_at = time.time()
         if step % 5 == 0 or step == steps:
             per_step = (time.time() - began - waited) / (step - first + 1)
             low, high = share
-            status.update(stage="Learning the voice", done=low + (high - low) * step / steps,
+            status.update(stage="Learning the voice", done=low + 0.95 * (high - low) * step / steps,
                           total_left=round(per_step * (steps - step + rounds_after * steps)))
+
+    # Practice on one voice also wears down what the model knew before. Going only part of the way
+    # from the old weights to the new ones keeps most of the likeness and little of the damage. How
+    # far is best differs from voice to voice, so try.
+    status.update(stage="Choosing the best result", total_left=None)
+    best, candidate = {**before, "gain": 0.0, "blend": 0.0}, folder / f"candidate_{decoder}.npz"
+    for blend in BLENDS:
+        wait_while_paused(status)
+        mixed = Decoder({name: start[name] + blend * (average[name] - start[name]) for name in start}, chunk)
+        arrays = live_weights(mixed, voice)
+        _save_atomically(candidate, lambda file: np.savez(file, **arrays))
+        score = judge(candidate)
+        gain = better(score, before)
+        if gain > best["gain"]:
+            best = {**score, "gain": gain, "blend": blend}
+            candidate.replace(result)
+        candidate.unlink(missing_ok=True)
     checkpoint.unlink(missing_ok=True)
-    return {"before": round(before["likeness"], 3), "after": round(best["likeness"], 3),
+    average_of = lambda score: round(float(np.mean(score["likeness"])), 3)
+    return {"before": average_of(before), "after": average_of(best),
             "clearness_before": round(before["clearness"], 3), "clearness_after": round(best["clearness"], 3),
-            "best_step": best["step"], "steps": steps, "improved": best["step"] > 0}
+            "blend": best["blend"], "steps": steps, "improved": best["blend"] > 0}
 
 
 def train(folder: Path) -> dict:
@@ -534,6 +565,9 @@ def train(folder: Path) -> dict:
     info = json.loads((folder / "voice.json").read_text("utf-8"))
     voice = np.asarray(info["embedding"], np.float32)
     speech = sf.read(folder / "speech.flac", dtype="float32")[0]
+    # Keep a part from the end out of training, to judge the result by.
+    held = int(np.clip(0.12 * len(speech), 10 * SAMPLE_RATE, 25 * SAMPLE_RATE))
+    speech, unseen = speech[:-held], speech[-held:]
     seconds = len(speech) / SAMPLE_RATE
 
     prepared = folder / "practice.npz"
@@ -542,7 +576,7 @@ def train(folder: Path) -> dict:
             material = {name: file[name] for name in file.files}
     else:
         # Match the loudness the model gives this voice by itself, so no effort goes into volume.
-        speech = _at_level(speech, Judge(voice, "quality")(None)["level_db"])
+        speech = _at_level(speech, Judge(voice, "quality", unseen)(None)["level_db"])
         sets = int(np.clip(300 / seconds, 2, 8))
         workers = Workers(max(1, _threads() - 1))
         mel, contents = practice_material(speech, sets, workers, status, (0.0, 0.08))
@@ -558,8 +592,8 @@ def train(folder: Path) -> dict:
             continue
         share = (0.12 + 0.44 * i, 0.12 + 0.44 * (i + 1))
         results[decoder] = train_decoder(
-            folder, decoder, voice, material, Judge(voice, decoder), status, steps, share,
-            len(DECODERS) - 1 - i)
+            folder, decoder, voice, material, Judge(voice, decoder, unseen), status, steps,
+            min(BATCH - 1, everyday_count(seconds)), share, len(DECODERS) - 1 - i)
         finished.write_text(json.dumps(results[decoder]), "utf-8")
         status.update(ready=[d for d in results if results[d]["improved"]])
     prepared.unlink(missing_ok=True)

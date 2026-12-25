@@ -84,7 +84,8 @@ def uploaded(tmp_path, monkeypatch, male):
     monkeypatch.setattr(training, "BATCH", 4)
     import soundfile as sf
     sf.write(tmp_path / "friend.wav", male, 16000)
-    voice = voices.add_voice([tmp_path / "friend.wav"], "Friend")
+    monkeypatch.setattr(voices, "LEAST_TRAINING_SECONDS", 5)
+    voice = voices.add_voice([tmp_path / "friend.wav"] * 4, "Friend")
     n, rng = 400, np.random.default_rng(0)
     frames = lambda width: rng.standard_normal((n, width)).astype(np.float32) * 0.3
     np.savez(voice.folder / "practice.npz", mel=frames(80), set0=frames(256), set1=frames(256),
@@ -92,16 +93,34 @@ def uploaded(tmp_path, monkeypatch, male):
     return voice
 
 
-def judge(likeness):
+def judge(*likeness):
     class Fake:
-        def __init__(self, *_): ...
+        def __init__(self, voice, decoder, unseen):
+            assert len(unseen) >= 10 * 16000
+
         def __call__(self, trained):
-            return {"likeness": likeness if trained else 0.5, "clearness": 0.9, "level_db": -20}
+            return {"likeness": likeness if trained else [0.5] * len(likeness), "clearness": 0.9, "level_db": -20}
     return Fake
 
 
+def test_blend_is_chosen_by_the_judge(uploaded, monkeypatch):
+    """The best mix of old and new weights is kept, not simply the last one tried."""
+    class Fake(judge(0.7)):
+        tried = 0
+
+        def __call__(self, trained):
+            if trained is None:
+                return {"likeness": [0.5] * 3, "clearness": 0.9, "level_db": -20}
+            Fake.tried += 1
+            return {"likeness": [[0.55, 0.62, 0.58, 0.3][(Fake.tried - 1) % 4]] * 3, "clearness": 0.9, "level_db": -20}
+
+    monkeypatch.setattr(training, "Judge", Fake)
+    result = training.train(uploaded.folder)
+    assert result["quality"]["blend"] == training.BLENDS[1] and result["quality"]["after"] == 0.62
+
+
 def test_training_replaces_the_first_impression_when_it_is_closer(uploaded, monkeypatch):
-    monkeypatch.setattr(training, "Judge", judge(0.7))
+    monkeypatch.setattr(training, "Judge", judge(0.7, 0.7, 0.7))
     assert uploaded.wants_training
     result = training.train(uploaded.folder)
     assert result["quality"]["improved"] and uploaded.trained("quality") and uploaded.trained("fast")
@@ -111,20 +130,22 @@ def test_training_replaces_the_first_impression_when_it_is_closer(uploaded, monk
         "result_quality.json", "result_fast.json"}
 
 
-def test_training_that_makes_it_worse_is_thrown_away(uploaded, monkeypatch):
-    monkeypatch.setattr(training, "Judge", judge(0.4))
+@pytest.mark.parametrize("likeness", [(0.4, 0.4, 0.4), (0.505, 0.505, 0.505), (0.9, 0.49, 0.49)],
+                         ids=["worse", "no clear win", "closer for one speaker only"])
+def test_training_without_a_clear_win_is_thrown_away(uploaded, monkeypatch, likeness):
+    monkeypatch.setattr(training, "Judge", judge(*likeness))
     assert not training.train(uploaded.folder)["quality"]["improved"]
     assert uploaded.trained("quality") is None and not uploaded.wants_training
 
 
 def test_clearer_words_matter():
-    old = {"likeness": 0.6, "clearness": 0.9}
-    assert training.better({"likeness": 0.65, "clearness": 0.9}, old) > 0.04
-    assert training.better({"likeness": 0.65, "clearness": 0.8}, old) < 0
+    old = {"likeness": [0.6, 0.6], "clearness": 0.9}
+    assert training.better({"likeness": [0.65, 0.65], "clearness": 0.9}, old) > 0.04
+    assert training.better({"likeness": [0.65, 0.65], "clearness": 0.8}, old) == 0
 
 
 def test_interrupted_training_continues(uploaded, monkeypatch):
-    monkeypatch.setattr(training, "Judge", judge(0.7))
+    monkeypatch.setattr(training, "Judge", judge(0.7, 0.7, 0.7))
     real, steps = training.voice_loss, []
 
     def dies_at_third(*args, **kwargs):
@@ -151,3 +172,13 @@ def test_failure_is_reported_not_repeated(uploaded, monkeypatch):
         training.main(uploaded.folder)
     assert json.loads((uploaded.folder / "training.json").read_text())["state"] == "failed"
     assert not uploaded.wants_training
+
+
+def test_short_uploads_wait_for_more_talking(uploaded, monkeypatch, tmp_path):
+    monkeypatch.setattr(voices, "LEAST_TRAINING_SECONDS", uploaded.seconds + 5)
+    assert not uploaded.wants_training
+    (uploaded.folder / "trained_fast.npz").write_bytes(b"from the shorter recording")
+    longer = voices.add_recordings(uploaded, [tmp_path / "friend.wav"])
+    assert longer.id == uploaded.id and longer.name == "Friend"
+    assert longer.seconds > uploaded.seconds - 1 and longer.wants_training
+    assert longer.trained("fast") is None

@@ -105,6 +105,7 @@ class Trainer(QObject):
     def __init__(self, parent: QObject):
         super().__init__(parent)
         self.voice: voices.Voice | None = None
+        self.skip = ""          # id of a voice that is being changed right now
         self._process: subprocess.Popen | None = None
         self._seen: dict = {}
         self.wait(False)
@@ -121,7 +122,7 @@ class Trainer(QObject):
 
     def _look(self) -> None:
         if self._process is None:
-            self.voice = next((v for v in voices.load_all() if v.wants_training), None)
+            self.voice = next((v for v in voices.load_all() if v.wants_training and v.id != self.skip), None)
             if self.voice:
                 self._start()
             return
@@ -171,11 +172,14 @@ def training_text(voice: voices.Voice) -> tuple[str, float | None]:
             return "Waiting to train", 0.0
         left = status.get("total_left")
         return (f"Training, {done:.0%}" + (f", {max(1, round(left / 60))} min left" if left else "")), done
+    missing = voices.LEAST_TRAINING_SECONDS - voice.seconds
+    if not voice.builtin and missing > 0:
+        return f"Add {int(missing // 60)}:{int(missing % 60):02d} more talking to train", None
     if state == "failed":
         return "Training failed. Works, but less alike", None
     if state == "done":
         improved = any(r.get("improved") for r in status.get("results", {}).values())
-        return ("Trained voice" if improved else "Trained. First version was closest"), None
+        return ("Trained voice" if improved else "Trained. First impression was closest"), None
     return voice.note, None
 
 
@@ -217,6 +221,10 @@ def glyph(kind: str) -> QIcon:
         p.fillPath(path, QColor(TEXT))
     elif kind == "stop":
         p.fillRect(QRectF(9, 9, 14, 14), QColor(TEXT))
+    elif kind == "add":
+        p.setPen(QPen(QColor(TEXT), 2.6, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(16, 8, 16, 24)
+        p.drawLine(8, 16, 24, 16)
     else:
         p.setPen(QPen(QColor(MUTED), 2.6, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(9, 9, 23, 23)
@@ -310,6 +318,7 @@ class VoiceRow(QFrame):
     chosen = Signal(object)
     play = Signal(object)
     remove = Signal(object)
+    extend = Signal(object)
 
     def __init__(self, voice: voices.Voice):
         super().__init__()
@@ -342,6 +351,7 @@ class VoiceRow(QFrame):
         self.play_button = self._button("play", f"Listen to {voice.name}", self.play)
         row.addWidget(self.play_button)
         if not voice.builtin:
+            row.addWidget(self._button("add", f"Add more recordings of {voice.name}", self.extend))
             row.addWidget(self._button("remove", f"Remove {voice.name}", self.remove))
 
     def _button(self, icon: str, tip: str, signal) -> QToolButton:
@@ -376,23 +386,25 @@ class VoiceRow(QFrame):
 
 
 class AddVoiceDialog(QDialog):
-    def __init__(self, parent: QWidget, sources: list[Path]):
+    def __init__(self, parent: QWidget, sources: list[Path], more_of: voices.Voice | None = None):
         super().__init__(parent)
-        self.sources, self.voice = sources, None
+        self.sources, self.voice, self.more_of = sources, None, more_of
         source = sources[0]
-        self.setWindowTitle("Add a voice")
+        self.setWindowTitle(f"Add recordings of {more_of.name}" if more_of else "Upload a voice")
         self.setMinimumWidth(440)
         box = QVBoxLayout(self)
         box.setContentsMargins(22, 20, 22, 20)
         box.setSpacing(12)
         box.addWidget(QLabel(f"Recording: {source.name}" if len(sources) == 1 else f"{len(sources)} recordings"))
         box.addWidget(QLabel("Name"))
-        self.name = QLineEdit(source.stem.replace("_", " ")[:40])
+        self.name = QLineEdit(more_of.name if more_of else source.stem.replace("_", " ")[:40])
+        self.name.setReadOnly(more_of is not None)
         self.name.setMaxLength(40)
         self.name.selectAll()
         box.addWidget(self.name)
-        tip = QLabel("The app trains itself on this voice, and you can use it while it trains. More talking gives a closer "
-                     "voice: 10 seconds works, 5 minutes is much better. One person only, no music or noise.")
+        tip = QLabel(f"You can use the voice right away. With {voices.LEAST_TRAINING_SECONDS / 60:.0f} minutes of talking or "
+                     "more, the app also trains itself on it and gets closer; 5 minutes or more is best. "
+                     "One person only, no music or noise.")
         tip.setObjectName("muted")
         tip.setWordWrap(True)
         box.addWidget(tip)
@@ -412,7 +424,7 @@ class AddVoiceDialog(QDialog):
         buttons.addStretch()
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
-        self.add = QPushButton("Add voice")
+        self.add = QPushButton("Add recordings" if more_of else "Add voice")
         self.add.setObjectName("primary")
         self.add.setDefault(True)
         self.add.clicked.connect(self._start)
@@ -443,6 +455,8 @@ class AddVoiceDialog(QDialog):
             if not voices.encoder_ready():
                 voices.download_encoder(self.task.progress.emit)
             self.task.progress.emit(-1)
+            if self.more_of:
+                return voices.add_recordings(self.more_of, self.sources)
             return voices.add_voice(self.sources, name)
 
         self.task = Background(self, work)
@@ -541,7 +555,7 @@ class Window(QWidget):
         area.setWidget(holder)
         box.addWidget(area, 1)
         add = QPushButton("Upload a voice")
-        add.clicked.connect(self._pick_file)
+        add.clicked.connect(lambda: self._pick_file())
         box.addWidget(add)
         return panel
 
@@ -703,6 +717,7 @@ class Window(QWidget):
             row.chosen.connect(self._choose_voice)
             row.play.connect(self._play_sample)
             row.remove.connect(self._remove_voice)
+            row.extend.connect(self._pick_file)
             self.voice_box.insertWidget(i, row)
             self.rows.append(row)
         self._choose_voice(self.voice)
@@ -774,18 +789,23 @@ class Window(QWidget):
             self.playing.play_button.setIcon(glyph("play"))
             self.playing = None
 
-    def _pick_file(self) -> None:
+    def _pick_file(self, more_of: voices.Voice | None = None) -> None:
         kinds = " ".join(f"*.{ending}" for ending in voices.AUDIO_TYPES)
         found, _ = QFileDialog.getOpenFileNames(
             self, "Choose one or more recordings of the same person", "", f"Audio and video ({kinds});;All files (*)")
         if found:
-            self._add_voice([Path(path) for path in found])
+            self._add_voice([Path(path) for path in found], more_of)
 
-    def _add_voice(self, sources: list[Path]) -> None:
-        dialog = AddVoiceDialog(self, sources)
+    def _add_voice(self, sources: list[Path], more_of: voices.Voice | None = None) -> None:
+        if more_of:
+            self.trainer.skip = more_of.id
+            if self.trainer.voice and self.trainer.voice.id == more_of.id:
+                self.trainer.stop()     # it would be learning from an outdated recording
+        dialog = AddVoiceDialog(self, sources, more_of)
         if dialog.exec() == QDialog.Accepted and dialog.voice:
             self.settings.voice = dialog.voice.id
             self._load_voices()
+        self.trainer.skip = ""
 
     def _remove_voice(self, voice: voices.Voice) -> None:
         answer = QMessageBox.question(self, "Remove voice", f"Remove “{voice.name}” from this PC?")

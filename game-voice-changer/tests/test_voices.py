@@ -107,3 +107,20 @@ def test_download_refuses_a_damaged_file(fake_download):
     with pytest.raises(voices.VoiceError, match="damaged"):
         voices.download_encoder()
     assert not voices.encoder_ready() and not part.exists()
+
+
+def test_other_people_in_a_recording_are_left_out(male):
+    """Pieces 2 and 5 of six are somebody else."""
+    class Encoder:
+        calls = 0
+
+        def embed(self, piece):
+            Encoder.calls += 1
+            own, other = np.eye(256, dtype=np.float32)[:2]
+            noise = np.random.default_rng(Encoder.calls).standard_normal(256).astype(np.float32) * 0.03
+            return (other if Encoder.calls in (2, 5) else own) + noise
+
+    speech = np.concatenate([np.full(int(voices.PIECE_SECONDS * 16000), i, np.float32) for i in range(1, 7)])
+    kept, embedding = voices.one_person(speech, Encoder())
+    assert sorted(set(kept)) == [1, 3, 4, 6]
+    assert embedding[0] > 0.9 and abs(embedding[1]) < 0.1

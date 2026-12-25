@@ -185,14 +185,17 @@ def check_training() -> dict:
     import subprocess
     import sys
 
-    sample = next(v for v in voices.load_all() if v.builtin).sample
-    voice = voices.add_voice([sample], "Self test")
+    # One voice, long enough to train on. (Repeating it teaches nothing new, but tests everything.)
+    # A few seconds of somebody else are mixed in, which the app has to notice and leave out.
+    builtin = [v for v in voices.load_all() if v.builtin]
+    sample, stranger = builtin[0].sample, builtin[1].sample
+    voice = voices.add_voice([*[sample] * 8, stranger, *[sample] * 4], "Self test")
     try:
         program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(paths.program_dir() / "main.py")]
         began = time.perf_counter()
         code = subprocess.run([*program, "--train", str(voice.folder), "--parent", str(os.getpid())], timeout=1500).returncode
         status = voice.training
-        result = {"exit_code": code, "seconds": round(time.perf_counter() - began), **status}
+        result = {"left_out": voice.note, "exit_code": code, "seconds": round(time.perf_counter() - began), **status}
         spoke = {}
         for preset, details in PRESETS.items():
             trained = voice.trained(details.decoder)
@@ -201,7 +204,7 @@ def check_training() -> dict:
                 engine.set_voice(voice.embedding, trained)
                 spoke[preset] = round(rms_db(engine.process(voices.read_audio(sample))))
         result["trained_voices_speak_at_db"] = spoke
-        result["ok"] = code == 0 and status.get("state") == "done" and all(level > -40 for level in spoke.values())
+        result["ok"] = "Left out" in voice.note and code == 0 and status.get("state") == "done" and all(level > -40 for level in spoke.values())
         return result
     finally:
         voices.remove_voice(voice)

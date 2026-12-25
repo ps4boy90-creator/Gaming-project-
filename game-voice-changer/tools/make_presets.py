@@ -34,6 +34,11 @@ VOICES = [
 # Synthetic people who say the practice sentences while a voice is trained (gvc/training.py).
 PRACTICE = ["am_adam", "am_michael", "am_fenrir", "am_puck", "am_onyx", "am_eric", "bm_george", "bm_lewis",
             "bm_daniel", "bm_fable", "af_sky", "af_river", "af_kore", "bf_alice"]
+CHECKERS = ["am_liam", "am_echo", "am_santa", "af_nova", "bf_lily"]
+CHECK_LINES = [
+    "I am going to check the building on the left. If you see anyone near the garage, call it out and wait for me.",
+    "Sorry, I was talking to my brother. How many are left? Okay, stay together and move up slowly to the next house.",
+]
 # Everyday sentences with every English sound, so that a voice trained on a short recording does
 # not forget the sounds that recording lacks (gvc/training.py).
 SENTENCES = """
@@ -95,9 +100,10 @@ def main() -> None:
     sentences = np.concatenate(lines)
     sf.write(args.out / "sentences.ogg", sentences, SAMPLE_RATE, format="OGG", subtype="VORBIS")
     print(len(lines), "sentences,", round(len(sentences) / SAMPLE_RATE), "s")
-    # A different man than any of the practice voices, to check trained voices with.
-    audio, rate = tts.create(TEST_LINE, voice="am_liam", lang="en-us")
-    sf.write(args.out / "test-speech.ogg", resample(audio, rate, SAMPLE_RATE), SAMPLE_RATE, format="OGG", subtype="VORBIS")
+    # Different people than any of the practice voices, to check trained voices with.
+    for number, voice in enumerate(CHECKERS, 1):
+        audio, rate = tts.create(CHECK_LINES[number % 2], voice=voice, lang="en-us" if voice[0] == "a" else "en-gb")
+        sf.write(args.out / f"checker{number}.ogg", resample(audio, rate, SAMPLE_RATE), SAMPLE_RATE, format="OGG", subtype="VORBIS")
     args.tests.mkdir(parents=True, exist_ok=True)
     audio, rate = tts.create(TEST_LINE, voice="am_michael", lang="en-us")
     sf.write(args.tests / "male.ogg", resample(audio, rate, SAMPLE_RATE), SAMPLE_RATE, format="OGG", subtype="VORBIS")
