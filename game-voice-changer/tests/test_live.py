@@ -6,7 +6,7 @@ import pytest
 from gvc import voices
 from gvc.dsp import resample
 from gvc.engine import PRESETS, VoiceEngine
-from gvc.live import Controls, Converter, Playout
+from gvc.live import BASE_GUARD, Controls, Converter, Playout
 
 
 def envelope(x, hop):
@@ -77,7 +77,7 @@ def test_real_voice_switch(engine, mic):
 
     out, playout, _ = run(engine, Controls(changed=False), mic, each=flip)
     first = slice(48000 * 2, 48000 * 4)
-    shift = int(0.02 * 48000)
+    shift = int(BASE_GUARD * 48000)
     assert np.corrcoef(mic[first], out[first.start + shift : first.stop + shift])[0, 1] > 0.99
     assert out[48000 * 6 :].std() > 0.01 and np.abs(out).max() <= 1.0
 
