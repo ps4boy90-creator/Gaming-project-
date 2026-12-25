@@ -23,6 +23,7 @@ from .dsp import resample
 PIECE = 3.6             # seconds per training example; the network sees all of it as context
 RATE, BETAS, DECAY = 1e-4, (0.8, 0.99), 0.999875
 MEL_WEIGHT = 45.0
+AVERAGE_STEPS = 250
 
 
 def autocast(device: torch.device):
@@ -30,7 +31,15 @@ def autocast(device: torch.device):
     if device.type == "cuda":
         good = torch.cuda.is_bf16_supported()
         return torch.autocast("cuda", torch.bfloat16, enabled=good)
-    return torch.autocast("cpu", torch.bfloat16)
+    # On processors this only pays off with matrix instructions; elsewhere it is emulated and crawls.
+    return torch.autocast("cpu", torch.bfloat16, enabled="amx_int8" in _processor_flags())
+
+
+def _processor_flags() -> str:
+    try:
+        return Path("/proc/cpuinfo").read_text()
+    except OSError:
+        return ""
 
 
 class Listener:
@@ -108,11 +117,15 @@ def fit(folder: Path, material: Material, steps: int, batch: int, checkpoint: Pa
     judge = rvc.Discriminator().load_base(folder / "judge_base.pth").to(device).train()
     spectra = rvc.Spectra().to(device)
     optimizers = [torch.optim.AdamW(net.parameters(), RATE, BETAS, 1e-9, fused=device.type == "cuda") for net in (voice, judge)]
+    # The two networks push each other back and forth, so any single step can be a bad one. The
+    # average over the last few hundred steps is steadier; that is what is judged and kept.
+    steady = rvc.Synthesizer().to(device).eval().requires_grad_(False)
+    steady.load_state_dict(voice.state_dict())
     first, count = 1, len(material.wave)
     if checkpoint and checkpoint.exists():
         saved = torch.load(checkpoint, map_location=device, weights_only=True)
         if saved["steps"] == steps:
-            for part, state in zip((voice, judge, *optimizers), saved["states"]):
+            for part, state in zip((voice, judge, *optimizers, steady), saved["states"]):
                 part.load_state_dict(state)
             first = saved["step"] + 1
         del saved
@@ -159,12 +172,16 @@ def fit(folder: Path, material: Material, steps: int, batch: int, checkpoint: Pa
         if not math.isfinite(loss.item()):
             raise RuntimeError(f"training diverged at step {step}")
         fit.losses = {"sound": sound.item(), "alike": alike.item(), "fooled": fooled.item()}
-        if each_step(step, voice) and checkpoint:
-            save_checkpoint(checkpoint, steps, step, (voice, judge, *optimizers))
+        with torch.no_grad():
+            follow = max(1 / AVERAGE_STEPS, 1 / step)
+            torch._foreach_lerp_(list(steady.parameters()), list(voice.parameters()), follow)
+        everything = (voice, judge, *optimizers, steady)
+        if each_step(step, steady) and checkpoint:
+            save_checkpoint(checkpoint, steps, step, everything)
         if stop and stop():
-            save_checkpoint(checkpoint, steps, step, (voice, judge, *optimizers))
+            save_checkpoint(checkpoint, steps, step, everything)
             raise Paused
-    return voice.eval()
+    return steady
 
 
 def save_checkpoint(path: Path, steps: int, step: int, parts) -> None:

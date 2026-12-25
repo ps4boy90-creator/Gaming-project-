@@ -128,11 +128,12 @@ def test_pull_moves_towards_the_nearest_sounds():
 def test_training_step_runs_pauses_and_resumes(tmp_path, monkeypatch):
     monkeypatch.setattr(rvc.Synthesizer, "load_base", lambda self, path: self)
     monkeypatch.setattr(rvc.Discriminator, "load_base", lambda self, path: self)
-    frames = torch.tensor([60, 48])
+    monkeypatch.setattr(rvc, "SEGMENT", 8)
+    frames = torch.tensor([24, 20])
     rng = torch.Generator().manual_seed(0)
     material = rvc_training.Material(
-        torch.randn(2, 60 * 480, generator=rng) * 0.05, torch.randn(2, 60, 768, generator=rng),
-        torch.full((2, 60), 200.0), frames, 200.0)
+        torch.randn(2, 24 * 480, generator=rng) * 0.05, torch.randn(2, 24, 768, generator=rng),
+        torch.full((2, 24), 200.0), frames, 200.0)
     seen, checkpoint = [], tmp_path / "c.pt"
     count = lambda step, net: (seen.append(step), False)[1]
     with pytest.raises(rvc_training.Paused):

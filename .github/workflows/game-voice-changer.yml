@@ -74,14 +74,14 @@ jobs:
           New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\GameVoiceChanger" | Out-Null
           python -c "from gvc import voices; voices.download_encoder()"
           $test = Start-Process $env:APP -Wait -PassThru -ArgumentList "--self-test", "report.json", "--speech", "tests\data\male.ogg", "--feed", '"Hi-Fi Cable Input"', "--mic", '"Hi-Fi Cable Output"'
-          Get-Content report.json
+          Get-Content report.json, report.crash.txt
           if ($test.ExitCode) { throw "self-test failed" }
       - name: Set up the graphics-card pack and train with it
         env:
           GVC_CARD: cpu       # this machine has no card; everything else is as on a player's PC
         run: |
           $test = Start-Process $env:APP -Wait -PassThru -ArgumentList "--self-test", "card.json", "--card"
-          Get-Content card.json
+          Get-Content card.json, card.crash.txt -ErrorAction SilentlyContinue
           if ($test.ExitCode) { throw "card test failed" }
           Remove-Item -Recurse -Force "$env:LOCALAPPDATA\GameVoiceChanger\graphics"
       - name: Open the window

@@ -250,6 +250,10 @@ def check_hotkey() -> dict:
 
 
 def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | None, card: bool = False) -> int:
+    import faulthandler
+
+    crashes = open(report.with_suffix(".crash.txt"), "w")
+    faulthandler.enable(crashes)
     windows.stay_responsive()
     if card:
         try:
@@ -265,6 +269,7 @@ def main(report: Path, speech_file: Path | None, feed: str | None, mic: str | No
             result[name] = check(*args)
         except Exception as error:      # the report must say what failed
             result[name] = {"ok": False, "error": f"{type(error).__name__}: {error}"}
+        report.write_text(json.dumps(result, indent=1, default=str), "utf-8")      # in case the next check crashes
 
     source = speech_file or next(v for v in voices.load_all() if v.builtin).sample
     speech = voices.read_audio(source)
